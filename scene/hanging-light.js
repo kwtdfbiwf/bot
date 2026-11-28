@@ -5,12 +5,12 @@ function turnOnLamp(){
  if(phase!=='search')return;
  lampPull=null;$('hanging-light').dataset.pulling='false';$('hanging-light').style.setProperty('--pull','0px');
  setPhase('lit');$('switch').setAttribute('aria-pressed','true');$('switch').setAttribute('aria-label','Hanging light is on');$('switch').disabled=true;
- $('spark').hidden=true;$('objective').hidden=true;
+ $('spark').hidden=true;$('objective').hidden=true;layoutOpeningCord();homeSound('click');
  speak('That’s better.',()=>{if(chapter==='intro')speak('...');});startChapter();
 }
 $('switch').onclick=e=>{if(!e||e.detail===0)turnOnLamp();};
 $('switch').onpointerdown=e=>{
- if(phase!=='search'||e.button>0)return;
+ if(phase!=='search'||e.button>0||e.isPrimary===false||lampPull)return;
  lampPull={id:e.pointerId,y:e.clientY,distance:0,el:e.currentTarget};
  $('hanging-light').dataset.pulling='true';e.currentTarget.setPointerCapture?.(e.pointerId);
 };

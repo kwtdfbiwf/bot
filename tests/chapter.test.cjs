@@ -1,12 +1,12 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const html=fs.readFileSync('scene/opening.html','utf8');
 assert(!/body\[data-phase=appear\] #wake/.test(html),'Both wake buttons must use the same placement');
-const {three}=require('./shader-runtime.cjs');const shaderMaterials=new Map();
+const {three,sample}=require('./shader-runtime.cjs');const shaderMaterials=new Map();
 let now=0,rafs=[],queue=[],timerId=0,focused=null;
 const elements=new Map(),objects=new Map(),writes=new Map(),events={},savedNames=new Map();
 if((process.argv[2]||'').startsWith('resume:')||process.argv[2]==='interactions'){const stop=process.argv[2]==='interactions'?'cosy':process.argv[2].slice(7);savedNames.set('milo-story-progress-v1',JSON.stringify({version:1,stop,visitor:'Alee',name:'Pip',rug:0,blanket:'lap'}));}
 let updateCount=0,traceHead=false;const pickupHead=[];
-function merge(target,source){for(const [key,value] of Object.entries(source)){if(value&&typeof value==='object')merge(target[key]||(target[key]={}),value);else target[key]=value;}return target;}
+function merge(target,source){for(const [key,value] of Object.entries(source)){if(Array.isArray(value))target[key]=[...value];else if(value&&typeof value==='object')merge(target[key]||(target[key]={}),value);else target[key]=value;}return target;}
 class Element{
  constructor(id){this.id=id;this.hidden=true;this.disabled=false;this.value='';this.textContent='';this.style={setProperty(k,v){this[k]=v}};this.dataset={};this.attributes={};this.children=[];this.classList={add(){},remove(){},toggle(){}};this.firstElementChild={style:{}};}
  setAttribute(k,v){this.attributes[k]=v} append(...v){this.children.push(...v)} replaceChildren(){this.children=[]}
@@ -15,17 +15,17 @@ class Element{
 }
 for(const m of html.matchAll(/id="([^"]+)"/g))elements.set(m[1],new Element(m[1]));
 const body=new Element('body'),root=new Element('root');
-const homeFixtures=['Interior Home','Interior Floor Plank 0 0','Interior Back Wall Plank 8','Interior Roof Rafter -1 -230','Interior Sloped Ceiling -1 0','Interior Travel Chest','Interior Rust Bed','Interior Book Crate','Interior Practical Lamp','Interior Practical Near','Interior Table Lamp','Interior Lamp Foot','Interior Lamp Bulb','Interior Lamp Shade','Interior Bedside Cabinet','Interior Cabinet Body','Interior Daybed','Interior Cot Mattress','Interior Daybed Pillow','Interior Pillow Seam','Interior Fringed Rug','Interior Round Woven Rug','Interior Rug Fringe 0','Interior Window','Interior Window Sill','Interior Bulb Garlands','Interior Golden Bulb 0','Interior Golden Bulb 1','Interior Golden Bulb 2','Interior Draped Cable 0','Interior Slippers','Interior Slipper Sole -75','Home Story Props','Home Rolled Rug','Home Rug Roll Cloth','Home Loose Thread','Home Thread Loop','Home Lamp Cable','Home Cable Floor','Home Daybed Cover','Home Cover Fabric','Home Folded Blanket','Home Blanket Folded Cloth','Home Connector','Home Connector Socket','Home Loose Plug','Home Plug Body','Home Garland Pull','Home Pull Cord','Home Seat Dust',...Array.from({length:6},(_,i)=>'Home Seat Dust '+i)];
+const homeFixtures=['Interior Home','Interior Floor Plank 0 0','Interior Back Wall Plank 8','Interior Roof Rafter -1 -230','Interior Sloped Ceiling -1 0','Interior Travel Chest','Interior Rust Bed','Interior Book Crate','Interior Practical Lamp','Interior Practical Near','Interior Table Lamp','Interior Lamp Foot','Interior Lamp Bulb','Interior Lamp Shade','Interior Bedside Cabinet','Interior Cabinet Body','Interior Daybed','Interior Cot Mattress','Interior Daybed Pillow','Interior Pillow Seam','Interior Fringed Rug','Interior Round Woven Rug','Interior Rug Fringe 0','Interior Window','Interior Window Sill','Interior Bulb Garlands','Interior Golden Bulb 0','Interior Golden Bulb 1','Interior Golden Bulb 2','Interior Draped Cable 0','Interior Slippers','Interior Slipper Sole -75','Home Story Props','Home Rolled Rug','Home Rug Roll Cloth','Home Loose Thread','Home Thread Loop','Home Lamp Cable','Home Cable Floor','Home Daybed Cover','Home Cover Fabric','Home Folded Blanket','Home Blanket Folded Cloth','Home Blanket Draped Cloth','Home Connector','Home Connector Socket','Home Loose Plug','Home Plug Body','Home Garland Pull','Home Pull Cord','Home Seat Dust',...Array.from({length:6},(_,i)=>'Home Seat Dust '+i)];
 const homeGroups=new Set(['Interior Home','Interior Travel Chest','Interior Rust Bed','Interior Book Crate','Interior Table Lamp','Interior Bedside Cabinet','Interior Daybed','Interior Fringed Rug','Interior Window','Interior Bulb Garlands','Interior Slippers','Home Story Props','Home Rolled Rug','Home Loose Thread','Home Lamp Cable','Home Daybed Cover','Home Folded Blanket','Home Connector','Home Loose Plug','Home Garland Pull','Home Seat Dust']);
-const spline={ready:Promise.resolve(),async getAllObjects(){for(const name of homeFixtures){const o=await spline.findObjectByName(name);o.type=homeGroups.has(name)?'Empty':'Mesh';}return [...objects.values()];},async createCustomMaterial(factory){return factory(three)},async setMaterial(id,m){if(typeof m==="function")m=m(three);shaderMaterials.set(id,m);return m},async findObjectByName(name){if(!objects.has(name))objects.set(name,{id:name,name,position:{x:0,y:name.startsWith('Robot Leg')?100:102,z:0}});return objects.get(name)},async updateObject(id,props){updateCount++;if(traceHead&&id==='Robot Head Pivot'&&Number.isFinite(props.rotation?.y))pickupHead.push(props.rotation.y);writes.set(id,merge(writes.get(id)||{},props));return true},async createObject(type,props){const o={id:props.name,...props};objects.set(o.id,o);writes.set(o.id,props);return o}};
+const spline={ready:Promise.resolve(),async getAllObjects(){for(const name of homeFixtures){const o=await spline.findObjectByName(name);o.type=homeGroups.has(name)?'Empty':'Mesh';}return [...objects.values()];},async createCustomMaterial(factory){return factory(three)},async setMaterial(id,m){if(typeof m==="function")m=m(three);shaderMaterials.set(id,m);return m},async findObjectByName(name){if(!objects.has(name))objects.set(name,{id:name,name,position:{x:0,y:name.startsWith('Robot Leg')?100:102,z:0}});return objects.get(name)},async updateObject(id,props){updateCount++;if(traceHead&&id==='Robot Head Pivot'&&Number.isFinite(props.rotation?.y))pickupHead.push(props.rotation.y);writes.set(id,merge(writes.get(id)||{},props));return true},async getGeometry(id){if(id==='Home Cover Fabric'){const vertices=[];for(const [z,y] of [[-80,127],[-40,202],[20,184],[100,118],[200,116],[375,103]])for(const x of [-595,-580,-555,-445,-335,-310,-295])vertices.push(x,y,z);return {vertices};}return null},async createObject(type,props){const o={id:props.name,...props};objects.set(o.id,o);writes.set(o.id,props);return o}};
 const previewMode=(process.argv[2]||'').startsWith('preview:')?process.argv[2].slice(8):'';
 const phoneMatch=(process.argv[2]||'').match(/^(?:mobile|home-mobile):(\d+)x(\d+)$/),phoneSize=phoneMatch?phoneMatch.slice(1).map(Number):null;
 let reloads=0;const hostMessages=[],host={postMessage:message=>hostMessages.push(message)};
 const context={console,spline,Math,Promise,Error,localStorage:{getItem:k=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');return savedNames.get(k);},setItem:(k,v)=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');savedNames.set(k,v);},removeItem:k=>savedNames.delete(k)},document:{addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)},body,documentElement:root,hidden:false,getElementById:id=>elements.get(id),createElement:()=>new Element('span'),createTextNode:text=>text},innerWidth:phoneSize?.[0]||1280,innerHeight:phoneSize?.[1]||720,performance:{now:()=>now},matchMedia:query=>({matches:!!phoneSize&&query==='(pointer: coarse)'}),location:{reload(){reloads++}},requestAnimationFrame:fn=>{rafs.push(fn)},setTimeout:(fn,delay=0)=>{const id=++timerId;queue.push({id,at:now+delay,fn});return id},clearTimeout:id=>{queue=queue.filter(t=>t.id!==id)},window:{top:host,addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)}}};
-vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testMobile=()=>({radius:cursorRadius(),camera:{...storyCamera},gazeX,gazeY,chapter,pan:mobilePan});window.testTime=()=>storyNow();window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
+vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testPolish=()=>({speech:speechLine?{text:speechLine.text,pending:speechPending,typing:speechTyping}:null,feet:homeMove?.gait?.feet,gait:homeMove?.gait,actor:{...homeActor},yaw,floorActor:homeFloorActor?.value,floorLamp:homeFloorLamp?.value,floorGarland:homeFloorGarland?.value});window.testMobile=()=>({radius:cursorRadius(),camera:{...storyCamera},gazeX,gazeY,chapter,pan:mobilePan});window.testTime=()=>storyNow();window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
 const $=id=>elements.get(id);
 const project=(x,y,z)=>context.window.testProject(x,y,z);
-async function advance(seconds){for(let i=0;i<Math.ceil(seconds*60);i++){now+=1000/60;for(let j=0;j<8;j++)await Promise.resolve();const due=queue.filter(t=>t.at<=now);queue=queue.filter(t=>t.at>now);due.forEach(t=>t.fn());const frames=rafs;rafs=[];frames.forEach(fn=>fn(now));}for(let j=0;j<12;j++)await Promise.resolve();}
+async function advance(seconds){for(let i=0;i<Math.ceil(seconds*60);i++){now+=1000/60;for(let j=0;j<8;j++)await Promise.resolve();const due=queue.filter(t=>t.at<=now);queue=queue.filter(t=>t.at>now);due.forEach(t=>t.fn());const frames=rafs;rafs=[];frames.forEach(fn=>fn(now));if(process.argv[2]!=='polish-dialogue'){const speech=context.window.testPolish?.().speech;if(speech?.pending&&!speech.typing){advance.readAt??=now;if(now-advance.readAt>1100){$('speech-next').onclick();advance.readAt=null;}}else advance.readAt=null;}}for(let j=0;j<12;j++)await Promise.resolve();}
 async function checkLightFind(controlId,objectId){
  for(const fn of events.pointermove)fn({clientX:0,clientY:0});await advance(.1);
  assert.equal(writes.get(objectId).visible,false,objectId+' must stay hidden outside the cursor light');
@@ -54,6 +54,70 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  assert.equal(writes.get('Interior Standing Mirror').scale.x,.74);
  assert.equal(writes.get('Interior Tipped Cup').position.y,53.6);
  assert.equal(writes.get('Interior Folded Blanket').position.z,318);
+ if(process.argv[2]==='polish-dialogue'){
+   $('wake').onclick();await advance(2);$('wake').onclick();await advance(2);
+   $('visitor-name').value='Alex';$('name-form').onsubmit({preventDefault(){}});await advance(15);
+   assert.equal(body.dataset.phase,'greeting','Dialogue must wait for the player');
+   assert.equal($('dialogue').textContent,'Hello, Alex.');assert.equal($('speech-controls').hidden,false);
+   $('speech-repeat').onclick();await advance(.1);assert($('dialogue').textContent.length<12,'Repeat replays the current line');
+   $('speech-next').onclick();assert.equal($('dialogue').textContent,'Hello, Alex.','The first press completes typing');
+   assert.equal(body.dataset.phase,'greeting');$('speech-next').onclick();await advance(20);
+   assert.equal(body.dataset.phase,'greeting','The next line also waits');assert($('dialogue').textContent.includes('kind of dark'));
+   $('speech-next').onclick();assert.equal(body.dataset.phase,'search');
+   $('switch').onclick({detail:0});await advance(20);assert.equal($('dialogue').textContent,'That’s better.','A scheduled line cannot replace unread dialogue');
+   $('speech-next').onclick();await advance(2);assert($('dialogue').textContent.includes('still here'));
+   await $('preview-cosy').onclick();await advance(1);assert.equal($('speech-controls').hidden,true,'A jump clears old controls');
+   await $('preview-play').onclick();await advance(1);assert.equal($('hanging-light').hidden,true,'Previews cannot revive the screen-pinned cord');
+   assert.equal(writes.get('Opening Pull Cord').visible,true);console.log('PASS: manual dialogue advance, finish typing, repeat, protected reading and preview cleanup');return;
+ }
+ if(process.argv[2]==='polish-previews'){
+   let baseline=null;
+   for(const previous of ['seat','lights','rug','cosy','water']){
+     await $('preview-'+previous).onclick();await advance(.3);
+     await $('preview-cosy').onclick();await advance(.3);
+     const state=context.window.testPolish(),snapshot={actor:state.actor,can:writes.get('Watering Can').visible,cord:writes.get('Opening Pull Cord').visible,htmlCord:$('hanging-light').hidden,cloth:writes.get('Home Blanket Draped Cloth').visible,lamp:state.floorLamp,lights:state.floorGarland,bed:writes.get('Interior Daybed').visible};
+     if(baseline)assert.deepEqual(snapshot,baseline,'A checkpoint cannot inherit earlier preview state');else baseline=snapshot;
+     await $('preview-restart').onclick();await advance(.1);assert.equal(writes.get('Opening Pull Cord').visible,false);assert.equal($('speech-controls').hidden,true);
+   }
+   console.log('PASS: identical home, cloth, lamp and cord state after reordered previews and restart');return;
+ }
+ if(process.argv[2]==='polish-animation'){
+   await $('preview-lamp').onclick();await until(()=>body.dataset.chapter==='home-lamp-hold');
+   assert.equal(writes.get('Interior Cabinet Body').visible,true,'A supporting cabinet must be visible before the lamp is repaired');
+   assert.equal(shaderMaterials.get('Interior Floor Plank 0 0').transparent,false);
+   const floor=context.window.testPolish();assert(Math.abs(floor.floorActor.y-floor.actor.z)<1,'The floor pool follows the robot');
+   const material=shaderMaterials.get('Interior Floor Plank 0 0'),luminance=(x,z)=>{sample.position=[x,0,z];return material.colorNode.eval().reduce((a,b)=>a+b,0)};
+   assert(luminance(floor.actor.x,floor.actor.z)>luminance(650,-750)*3,'The rendered floor lights the robot’s support surface');
+   await $('preview-seat').onclick();await advance(6);
+   const cover=()=>writes.get('Home Cover Fabric').geometry.vertices;
+   const from=project(-310,100,340),el=$('home-interact');el.onpointerdown({pointerId:901,button:0,currentTarget:el,clientX:from.x,clientY:from.y});
+   events.pointermove.forEach(fn=>fn({pointerId:901,clientX:from.x,clientY:from.y-80}));await advance(.2);
+   assert.equal(writes.get('Home Daybed Cover').scale.x,1,'Fabric must not shrink to uncover the seat');
+   const mesh=cover();assert.equal(mesh.length,126);assert(mesh.some((v,i)=>i%3===2&&v>375),'The fabric peels across the mattress');
+   events.pointercancel.forEach(fn=>fn({pointerId:901}));
+   await $('preview-blanket').onclick();$('home-find').onclick({detail:0,pointerId:-1});await until(()=>!$('home-choices').hidden);$('home-b').onclick();await advance(2.2);
+   assert.equal(writes.get('Home Blanket Draped Cloth').visible,true);assert.equal(writes.get('Home Blanket Folded Cloth').visible,false);
+   const cloth=writes.get('Home Blanket Draped Cloth').geometry.vertices,ys=cloth.filter((_,i)=>i%3===1);assert(Math.max(...ys)-Math.min(...ys)>60,'The blanket has a hanging front over the knees');
+   const slippers={...writes.get('Interior Slippers').position};$('home-blanket').onclick?.();await advance(.5);assert.deepEqual({...writes.get('Interior Slippers').position},slippers,'Slippers stay on the floor rather than flying with a blanket');
+   // Measure the actual composed leg and sole transforms during a walk.
+   await $('preview-lamp').onclick();let planted=0,airborne=0,previous=null;
+   for(let i=0;i<140;i++){
+     await advance(1/30);const state=context.window.testPolish();if(!state.feet)continue;
+     for(const side of [-1,1]){
+       const leg=writes.get('Robot Leg Pivot '+side),sole=writes.get('Leg '+side+' Sole'),v=sole.position,h=leg.rotation.x*Math.PI/180,yaw=state.yaw*Math.PI/180;
+       const x=31*side+v.x,y=100+v.y*Math.cos(h)-v.z*Math.sin(h),z=v.y*Math.sin(h)+v.z*Math.cos(h);
+       const world={x:state.actor.x+x*Math.cos(yaw)+z*Math.sin(yaw),y,z:state.actor.z-x*Math.sin(yaw)+z*Math.cos(yaw)};
+       assert(Math.abs(world.y-state.feet[side].y)<.001);assert(Math.abs(world.x-state.feet[side].x)<.001);assert(Math.abs(world.z-state.feet[side].z)<.001,'Soles match their world-space foot targets');
+       assert(world.y>=2.49,'Feet cannot sink into the floor');
+       if(previous&&world.y<2.501&&previous[side].y<2.501&&Math.hypot(world.x-previous[side].x,world.z-previous[side].z)<.01)planted++;
+       if(world.y>5)airborne++;
+     }
+     previous=JSON.parse(JSON.stringify(state.feet));
+   }
+   assert(planted>30&&airborne>30,'Walking must alternate planted support and lifted steps');
+   await $('preview-cosy').onclick();await advance(.2);assert(luminance(-77,-560)>.3,'The lamp contributes a real floor pool');assert(luminance(200,200)>.2,'String lights illuminate the room floor');assert.equal(context.window.testPolish().floorLamp,1);assert.equal(context.window.testPolish().floorGarland,1);
+   console.log('PASS: supported lamp, moving floor pool, fabric peeling, knee drape, stationary slippers, planted feet and preview lighting');return;
+ }
  if(phoneSize&&!(process.argv[2]||'').startsWith('home-mobile:')){
    const [width,height]=phoneSize,emit=(name,e)=>events[name].forEach(fn=>fn(e));
    const box=el=>({x:parseFloat(el.style.left),y:parseFloat(el.style.top),w:parseFloat(el.style.width)||48,h:parseFloat(el.style.height)||48});
@@ -296,7 +360,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    await until(()=>body.dataset.chapter==='home-cable-find');$('home-find').onclick();
    await until(()=>body.dataset.chapter==='home-lamp-find');$('home-find').onclick();
    await until(()=>body.dataset.chapter==='home-lamp-hold',30);
-   assert.equal(writes.get('Interior Cabinet Body').visible,false,'The cabinet is earned by repairing the lamp');
+   assert.equal(writes.get('Interior Cabinet Body').visible,true,'The lamp must have its cabinet underneath during repair');
    $('home-interact').onclick({detail:0});await advance(1);
    assert.equal(body.dataset.chapter,'home-lamp-hold','Lamp repair must animate rather than complete on click');
    await until(()=>body.dataset.chapter==='home-lamp-switch');$('home-interact').onclick({detail:0});
@@ -402,7 +466,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  assert.equal(body.dataset.phase,'search','Cancelled cord pull must not turn on the lamp');
  $('switch').onpointerdown({pointerId:41,button:0,clientY:250,currentTarget:$('switch')});
  for(const fn of events.pointermove)fn({pointerId:41,clientX:1050,clientY:290});
- const beforeLight=updateCount;for(const fn of events.pointerup)fn({pointerId:41});assert.equal(updateCount,beforeLight,'The switch must not trigger first-render scene updates');assert.equal(writes.get('Robot').visible,true);
+ const beforeLight=updateCount;for(const fn of events.pointerup)fn({pointerId:41});assert(updateCount-beforeLight<=1,'Turning on the light may reveal only the already authored cord, without rebuilding the scene');assert.equal(writes.get('Robot').visible,true);
  await until(()=>body.dataset.chapter==='play');assert.equal($('pet').hidden,false);assert.equal(writes.get('Robot').rotation.y,11,'The whole robot must face the viewer');
  await advance(4);
  const headTarget=project(0,310,80);for(const fn of events.pointermove)fn({clientX:headTarget.x,clientY:headTarget.y});await advance(.4);

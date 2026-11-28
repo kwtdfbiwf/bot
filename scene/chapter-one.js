@@ -86,7 +86,7 @@ async function preparePlant(){
 const plantBoot=preparePlant();
 function startChapter(){
  enter('intro');
- after(14,()=>speak('Oh. You’re still here.',()=>speak('Is that little light yours?',()=>{
+ afterSpeech(14,()=>speak('Oh. You’re still here.',()=>speak('Is that little light yours?',()=>{
    enter('play');$('spark').hidden=false;$('pet').hidden=false;$('five').hidden=false;
 
    choice('Look around together',lookAround);

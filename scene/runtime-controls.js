@@ -40,7 +40,7 @@ function regionDistance(key,x,y,point){
 }
 function canDiscover(key,e){
  // Native keyboard / assistive activation also illuminates the object.
- if(!e||(e.detail===0&&e.pointerId===undefined))return true;
+ if(!e||(e.detail===0&&(e.pointerId===undefined||e.pointerId<0)))return true;
  const state=findRegions.get(key);if(!state?.revealed)return false;
  const x=e.clientX??pointerX,y=e.clientY??pointerY,b=state.bounds;
  if(state.segments)return regionDistance(key,x,y,state.point)<24;

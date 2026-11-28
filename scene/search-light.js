@@ -13,7 +13,8 @@ async function prepareSearchLight(root,meshes,options={}){
    if(!spline.createCustomMaterial||!spline.setMaterial)throw new Error('Surface shaders unavailable');
    // Shared by this find's pieces; changing these values never sends mesh edits.
    for(const mesh of meshes){
-     const [color]=options.colors?.[mesh.name]||findClay[mesh.name]||['#c29f7c',.86];
+     const mapped=options.colors?.[mesh.name]||findClay[mesh.name];
+     const color=Array.isArray(mapped)?mapped[0]:mapped||'#c29f7c';
      const surface=options.textured?.includes(mesh.name)&&spline.getTexture?await spline.getTexture(mesh.id):null;
      const material=await spline.createCustomMaterial(three=>{
        const {tsl}=three;

@@ -27,5 +27,7 @@ vm.createContext(context);vm.runInContext(fs.readFileSync('scene/search-light.js
    context.pointerX=p.x+beamRadius*.6;context.windowTest.driveSearchLight(root,p,false);const edge=brightness([400,20,-150]);assert(edge>0&&edge<full);
    context.pointerX=p.x+beamRadius*1.1;context.windowTest.driveSearchLight(root,p,false);assert.equal(brightness([400,20,-150]),0,'Phone surfaces must remain black outside the resized beam');
  }
+ await context.windowTest.prepareSearchLight({id:'cloth'},[{id:'cloth-body',name:'Home Blanket Draped Cloth'}],{colors:{'Home Blanket Draped Cloth':'#a88169'}});
+ sample.position=[0,0,0];const clay=applied.get('cloth-body').colorNode.eval();assert(clay.every(Number.isFinite)&&clay[0]>clay[1]&&clay[1]>clay[2],'Named string colours must remain warm, finite RGB values');
  console.log('PASS: per-surface light falloff, opaque dark surfaces, pickup restoration and keyboard discovery');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -20,11 +20,11 @@ let previewBusy=false;
 async function resetPreview(){
  await Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]);
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
- clearTimeout(typing);storyTimers.clear();cancelMobilePan();mobilePan=0;mobileCameraReady=false;$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
+ resetSpeech();releaseLamp({},true);storyTimers.clear();cancelMobilePan();mobilePan=0;mobileCameraReady=false;$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
  releaseArm({});releaseTurn({});releaseCan({type:'pointercancel'});releaseCollectionDrag({},true);releaseShelf({},true);clearShelfFeedback();releaseHomeDrag({},true);await resetHomeStory();
  // Release handlers may schedule a return gesture; discard those too.
  tasks.length=0;enter('waiting');setPhase('boot');armDrag=null;turnDrag=null;canDrag=null;collectionDrag=null;shelfWipe=null;
- reaction='';reactionAt=-100;happyAt=-100;collectionHappyAt=-100;armDialogueAt=-100;
+ gazeActive=false;gazeWeight=0;gazeFrame=0;gazePitch=-8;gazeYaw=frontYaw;reaction='';reactionAt=-100;happyAt=-100;collectionHappyAt=-100;armDialogueAt=-100;
  growth=0;lightPinned=false;pointerNearPlant=false;petCount=0;playCount=0;
  yaw=frontYaw;yawTarget=frontYaw;standAt=-100;nameConfirmed=false;
  for(const side of ['left','right']){arms[side].angle=0;arms[side].releaseAt=-100;arms[side].releaseFrom=0;}
@@ -68,7 +68,7 @@ async function startPreview(stop){
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
  setPhase('lit');began=storyNow()-45000;visitor='friend';
  hideWake();$('name-form').hidden=true;$('switch').disabled=true;$('switch').setAttribute('aria-pressed','true');
- $('hanging-light').hidden=false;$('hanging-light').style.maskImage='none';
+ $('hanging-light').hidden=true;layoutOpeningCord();
  standAt=-100;yaw=frontYaw;yawTarget=frontYaw;reaction='';
  if(stop==='play'){
    enter('play');$('pet').hidden=false;$('five').hidden=false;$('spark').hidden=false;
@@ -102,7 +102,7 @@ async function startPreview(stop){
  enter('collection-end');await startShelf();
  if(stop==='dust'){$('shelf-find').onclick();return;}
  if(['home','room','rug','lamp','seat','blanket','lights','cosy'].includes(stop)){
-   clearTimeout(typing);speechPending=false;speechTyping=false;speechUntil=0;$('dialogue').hidden=true;tasks.length=0;
+   resetSpeech();$('dialogue').hidden=true;tasks.length=0;
    restoreFoundObject(cozyShelf,shelfMeshes);shelfAt=shelfHomePosition();shelfScale=homeLayout.shelf.scale;
    for(const d of shelfDust){d.clean=1;await update(d.object.id,{visible:false});}
    await update(shelfDustRoot.id,{visible:false});enter('shelf-home');

@@ -7,7 +7,7 @@ Live website: https://kwtdfbiwf.github.io/bot/
 The opening leads into cursor play, finding a seed, planting it beside Milo,
 growing a plant with your light, and a quiet seated ending. Continue by finding the name stamped on Milo’s
 back, choosing his name, helping him water the plant, and meeting a moth drawn to its new flower. After the moth settles, find a blue bottle cap and help Milo keep it in his first box. The next find is a small wooden shelf with one green book already on it: scrub away a pale dust coating where it stands in the room. A cloth cursor and small dust puffs respond to each stroke, exposing the warm wood beneath. The shelf stays in its permanent position through discovery, cleaning and the ending. Hidden finds are revealed by the cursor light. Give the can to Milo’s right hand, then drag that hand toward the plant. His body turns with the guided reach; he pours only over the soil. Cursor gaze is active during object searches, with eye contact during dialogue. His arms can
-be lifted by dragging. After the shelf, place the keepsake box, unroll a rug together, repair a lamp, uncover and clean a daybed, arrange a blanket, and connect the string lights. Each discovery reveals another part of the home in its permanent position. Milo walks, reaches, sits and stands throughout the sequence. Pointer, touch, and keyboard interactions are supported.
+be lifted by dragging. After the shelf, place the keepsake box, unroll a rug together, repair a lamp, uncover and clean a daybed, arrange a blanket, and connect the string lights. Each discovery reveals another part of the home in its permanent position. Milo walks, reaches, sits and stands throughout the sequence. Pointer, touch, and keyboard interactions are supported. Dialogue waits for Continue; pressing it while typing completes the line, and Repeat lets you reread it. Timed quiet beats wait for unread lines.
 
 ## Source
 
@@ -30,6 +30,9 @@ Spline frame. Refreshing the site offers your saved story checkpoint.
 - `scene/room-layout.js`: permanent furniture anchors, room visibility and the fixed interior camera at (200, 420, 1100). Uses the same projection as the cursor beam and hand targets. Active searches illuminate only the current object, without revealing the hidden room structure.
 - `scene/home-chapter.js` and `.css`: the playable shelf-to-home sequence, including rug unrolling, lamp repair, uncovering and cleaning the daybed, replacing the cushion, blanket choices, connecting and pulling the string lights, and the quiet home. Earned geometry is revealed in place; unknown furniture stays hidden. Milo walks between tasks and uses separate knee and hip poses to sit.
 - `scene/home-models.js`: one-time story props, prefixed with `scene/interior/helpers.js`: rolled rug, thread, cable, cover, folded blanket, connector, plug, pull cord, seat dust and contact shadow.
+- `scene/dialogue.js`: player-paced text, finish-typing and repeat controls, with unread-line protection.
+- `scene/animation-polish.js`: planted world-space walking targets, matched leg poses, cover vertex deformation, blanket drape, visible placement hand, world-anchored opening cord, floor light pools and distinct procedural sound cues.
+- `scene/animation-polish-models.js`: one-time native drape and opening cord additions; run once after the home props.
 - `scene/mobile-layout.js`: portrait interior framing, visible collectible anchors, screen-sized light, finished-room touch panning and safe orientation changes.
 - `scene/runtime-controls.js`: shared pauseable clock, projected interaction bounds, search discovery guards and host readiness messages.
 - `scene/progress.js`: validated local chapter saves and Continue / Start again controls.
@@ -92,6 +95,10 @@ node tests/chapter.test.cjs mobile:844x390
 node tests/chapter.test.cjs mobile:568x320
 node tests/chapter.test.cjs home-mobile:390x844
 node tests/chapter.test.cjs home-mobile:320x568
+node tests/chapter.test.cjs polish-dialogue
+node tests/chapter.test.cjs polish-animation
+node tests/chapter.test.cjs polish-previews
+node tests/sound.test.cjs
 node tests/loading.test.cjs
 ```
 
