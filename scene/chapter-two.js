@@ -52,7 +52,7 @@ function moveArm(e){
  if(!d.moved){
    d.moved=true;reaction='';reactionAt=-100;document.body.dataset.armDragging='true';
    if(chapterTime-armDialogueAt>5){armDialogueAt=chapterTime;armTouches++;
-     speak(armTouches===1?'Oh. That’s my arm.':armTouches===2?'I was wondering what that did.':'Careful. I’m still attached to that.');
+     speakReaction(armTouches===1?'Oh. That’s my arm.':armTouches===2?'I was wondering what that did.':'Careful. I’m still attached to that.');
    }
  }
  const shoulder=bodyScreen(side==='right'?66:-66,204+lastPose.bodyY,0);
@@ -75,7 +75,7 @@ for(const side of ['left','right']){
    const current=lastPose?(side==='right'?lastPose.rightZ:lastPose.leftZ):0;
    arm.angle=bounded(current+(e.key==='ArrowUp'?20:-20)*sign,side==='right'?-25:-155,side==='right'?155:25);
    arm.releaseFrom=arm.angle;arm.releaseAt=chapterTime+.8;reaction='';
-   if(chapterTime-armDialogueAt>5){armDialogueAt=chapterTime;speak('Oh. That’s my arm.');}
+   if(chapterTime-armDialogueAt>5){armDialogueAt=chapterTime;speakReaction('Oh. That’s my arm.');}
  };
 }
 $('five').onpointerdown=e=>startArm(e,'right');

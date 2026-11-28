@@ -136,7 +136,7 @@ function placeShelf(){
  enter('shelf-home');$('shelf-book').hidden=false;$('collect-cap').hidden=false;$('choice').hidden=true;
  speak('Our little corner.');homeAfter(4,()=>{if(chapter==='shelf-home')beginHomeStory();});
 }
-$('shelf-book').onclick=()=>{if(chapter==='shelf-home'||chapter==='home-quiet')speak('Maybe we can read it together.');};
+$('shelf-book').onclick=()=>{if(chapter==='shelf-home'||chapter==='home-quiet')speakReaction('Maybe we can read it together.');};
 function shelfPose(p){
  if(!shelfStates())return p;
  p.headX=8;p.headY=-12;

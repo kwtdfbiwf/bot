@@ -99,9 +99,9 @@ function react(kind){
  if(reaction==='five'&&elapsed<2.8)return;
  if(kind!=='five'&&elapsed<2.2)return;
  reaction=kind;reactionAt=chapterTime;playCount++;
- if(kind==='pet'){petCount++;speak(petCount>2?'My head is not a button.':'Oh. That’s… nice.');}
- if(kind==='five')after(.8,()=>{if(reaction==='five'&&freeArms())speak('Did I do that right?');});
- if(kind==='startle')speak('Whoa. Where are you going?');
+ if(kind==='pet'){petCount++;speakReaction(petCount>2?'My head is not a button.':'Oh. That’s… nice.');}
+ if(kind==='five')after(.8,()=>{if(reaction==='five'&&freeArms())speakReaction('Did I do that right?');});
+ if(kind==='startle')speakReaction('Whoa. Where are you going?');
 }
 $('pet').onclick=()=>react('pet');$('five').onclick=()=>{if(!ignoreArmClick())react('five');};
 function lookAround(){

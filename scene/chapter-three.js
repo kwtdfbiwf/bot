@@ -83,7 +83,7 @@ $('collect-cap').onclick=()=>{
  if(chapterTime<collectionClickAfter)return;
  if(chapter==='collection-find')carryKeepsake();
  else if(chapter==='collection-offer')takeCapFromMilo();
- else if(collectionSettled&&capInBox&&['collection-end','shelf-home'].includes(chapter))speak('The blue one. My first one.');
+ else if(collectionSettled&&capInBox&&['collection-end','shelf-home'].includes(chapter))speakReaction('The blue one. My first one.');
 };
 $('collect-cap').onfocus=()=>{if(chapter==='collection-find'){revealFocus='cap';revealFoundObject('cap',blueCap,[capEnamel],screenPoint(capAt.x,capAt.y,capAt.z));}};
 $('collect-box').onfocus=()=>{if(chapter==='collection-box-find'){revealFocus='box';revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));}};

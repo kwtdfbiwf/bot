@@ -20,7 +20,7 @@ let previewBusy=false;
 async function resetPreview(){
  await Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]);
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
- clearTimeout(typing);tasks.length=0;speechTyping=false;speechUntil=0;
+ clearTimeout(typing);speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
  releaseArm({});releaseTurn({});releaseCan({type:'pointercancel'});releaseCollectionDrag({},true);releaseShelf({},true);clearShelfFeedback();releaseHomeDrag({},true);await resetHomeStory();
  // Release handlers may schedule a return gesture; discard those too.
  tasks.length=0;enter('waiting');setPhase('boot');armDrag=null;turnDrag=null;canDrag=null;collectionDrag=null;shelfWipe=null;
@@ -102,7 +102,7 @@ async function startPreview(stop){
  enter('collection-end');await startShelf();
  if(stop==='dust'){$('shelf-find').onclick();return;}
  if(['home','room','rug','lamp','seat','blanket','lights','cosy'].includes(stop)){
-   clearTimeout(typing);speechTyping=false;speechUntil=0;$('dialogue').hidden=true;tasks.length=0;
+   clearTimeout(typing);speechPending=false;speechTyping=false;speechUntil=0;$('dialogue').hidden=true;tasks.length=0;
    restoreFoundObject(cozyShelf,shelfMeshes);shelfAt=shelfHomePosition();shelfScale=homeLayout.shelf.scale;
    for(const d of shelfDust){d.clean=1;await update(d.object.id,{visible:false});}
    await update(shelfDustRoot.id,{visible:false});enter('shelf-home');
