@@ -1,0 +1,22 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const source=fs.readFileSync('dist/app.js','utf8');
+let now=0,id=0;const timers=new Map(),events={},elements=new Map();
+for(const name of ['story','loading','load-status','load-retry'])elements.set(name,{hidden:false,textContent:'',src:'https://my.spline.design/untitled-test/?v=interactions-7',addEventListener(type,fn){this[type]=fn;}});
+const saved=new Map(),replies=[];const sourceFrame={parent:null,postMessage:message=>replies.push(message)};const frameInit=elements.get('story');frameInit.contentWindow={};sourceFrame.parent=frameInit.contentWindow;
+const context={localStorage:{getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)},document:{getElementById:id=>elements.get(id)},window:{addEventListener:(name,fn)=>events[name]=fn},setTimeout:(fn,ms)=>{timers.set(++id,{at:now+ms,fn});return id;},clearTimeout:id=>timers.delete(id),URL,Date};
+vm.runInNewContext(source,context);
+const loading=elements.get('loading'),status=elements.get('load-status'),retry=elements.get('load-retry'),frame=elements.get('story');
+function advance(ms){now+=ms;for(const [id,t] of timers)if(t.at<=now){timers.delete(id);t.fn();}}
+assert.equal(loading.hidden,false);assert.equal(status.textContent,'Loading Milo…');assert.equal(retry.hidden,true);
+advance(30000);assert.equal(retry.hidden,false);assert.match(status.textContent,/longer/,'A delayed 3D load must offer recovery');
+const old=frame.src;retry.click();assert.notEqual(frame.src,old);assert.equal(new URL(frame.src).searchParams.get('v'),'interactions-7');assert.equal(retry.hidden,true);
+events.message({source:sourceFrame,origin:'https://unrelated.example',data:{source:'milo-story',type:'ready'}});assert.equal(loading.hidden,false,'Unrelated frames cannot control the loading screen');
+events.message({source:sourceFrame,origin:'https://my.spline.design',data:{source:'milo-story',type:'ready'}});assert.equal(loading.hidden,true);advance(60000);assert.equal(loading.hidden,true,'A successful load cannot later be replaced by a timeout');
+events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'error'}});assert.equal(loading.hidden,false);assert.equal(retry.hidden,false);
+events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'retry'}});assert.equal(retry.hidden,true);assert.equal(status.textContent,'Loading Milo…');
+events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'save-progress',value:{version:1,stop:'cosy',visitor:'Alee',name:'Pip',blanket:'lap',rug:0}}});
+assert(saved.has('milo-story-progress-v1'),'First-party storage must save progress when the embedded scene cannot');
+events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'request-progress'}});assert.equal(replies.at(-1).value.stop,'cosy');
+events.message({source:{},origin:'null',data:{source:'milo-story',type:'clear-progress'}});assert(saved.has('milo-story-progress-v1'),'Unrelated opaque frames cannot change the player save');
+events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'clear-progress'}});assert.equal(saved.size,0);
+console.log('PASS: loading indicator, delayed/failed load recovery, safe retry URL and scene-ready handshake');

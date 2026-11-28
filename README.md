@@ -28,6 +28,8 @@ Spline frame. Refreshing the site always starts the ordinary story.
 - `scene/room-layout.js`: permanent furniture anchors, room visibility and the fixed interior camera at (200, 420, 1100). Uses the same projection as the cursor beam and hand targets. Active searches illuminate only the current object, without revealing the hidden room structure.
 - `scene/home-chapter.js` and `.css`: the playable shelf-to-home sequence, including rug unrolling, lamp repair, uncovering and cleaning the daybed, replacing the cushion, blanket choices, connecting and pulling the string lights, and the quiet home. Earned geometry is revealed in place; unknown furniture stays hidden. Milo walks between tasks and uses separate knee and hip poses to sit.
 - `scene/home-models.js`: one-time story props, prefixed with `scene/interior/helpers.js`: rolled rug, thread, cable, cover, folded blanket, connector, plug, pull cord, seat dust and contact shadow.
+- `scene/runtime-controls.js`: shared pauseable clock, projected interaction bounds, search discovery guards and host readiness messages.
+- `scene/progress.js`: validated local chapter saves and Continue / Start again controls.
 - `scene/level-camera.js`: camera roll correction for level ground; the overlay uses matching projections.
 - `scene/preview-navigation.js` and `.css`: hidden chapter selector and scene reset, inlined into the opening.
 - `scene/circular-blue-eyes.js`: eye changes applied in the Spline editor.
@@ -43,8 +45,9 @@ Spline frame. Refreshing the site always starts the ordinary story.
 - `scene/clay-props.js`: final prop remodeling pass; apply after the base model scripts. Preserves object names and interaction anchors while adding rounded clay forms and muted pastel materials.
 - `scene/story-outline.json`: accepted story direction and implemented/planned chapter beats.
 
-A chosen robot name is stored locally in the scene’s browser storage. No
-server receives names or progress.
+Chapter checkpoints, your entered name and the chosen robot name are stored locally in browser storage. The website also keeps a first-party copy for browsers that block embedded scene storage. On refresh, Continue restores the latest chapter checkpoint; a task in progress may restart from its beginning. Start again clears the checkpoint. Author previews do not overwrite playthrough saves. No server receives names or progress.
+
+The shell shows Loading Milo until all scene assets are ready, then removes the loading screen before the black Wake up opening. Slow or failed loads offer Try again, which reloads the embedding frame while preserving local progress. Dialogue, delays and animation share one clock and pause together in a hidden tab.
 
 The robot model, camera, and lighting are hosted in Spline. The website embeds
 the published scene; the model itself is not stored in this repository.
@@ -74,6 +77,12 @@ node tests/search-light.test.cjs
 node tests/chapter.test.cjs preview:dust
 node tests/chapter.test.cjs home
 node tests/chapter.test.cjs home-direct
+node tests/chapter.test.cjs interactions
+node tests/chapter.test.cjs priority-mouse
+node tests/chapter.test.cjs priority-touch
+node tests/chapter.test.cjs resume:cosy
+node tests/chapter.test.cjs resume-host
+node tests/loading.test.cjs
 ```
 
 This exercises the story and controls with a mock Spline bridge. Verify model

@@ -6,7 +6,7 @@ let growth=0,lightPinned=false,plant=null,leafLeft=null,leafRight=null,newLeaf=n
 let pointerNearPlant=false,petCount=0,plantReady=false,chapterFailed=false,seatedAt=0;
 const tasks=[];
 const after=(seconds,fn)=>tasks.push({at:chapterTime+seconds,fn});
-const enter=next=>{chapter=next;chapterAt=chapterTime;document.body.dataset.chapter=next;};
+const enter=next=>{chapter=next;chapterAt=chapterTime;document.body.dataset.chapter=next;saveProgress(next);};
 function objective(text){$('objective').hidden=!text;$('objective').replaceChildren();if(text){const s=document.createElement('span');s.textContent='OBJECTIVE';$('objective').append(s,document.createTextNode(text));}}
 function choice(text,fn){const b=$('choice');b.textContent=text;b.hidden=false;b.onclick=()=>{b.hidden=true;fn();};}
 // Project world positions through the existing portrait camera. UI follows the
@@ -42,11 +42,11 @@ function positionSeed(x,y,carrying=false){
  update(seedModel.id,{position:{x:200+depth*r.x,y:420+depth*r.y,z:1100+depth*r.z},scale:{x:size,y:size,z:size}});
 }
 function seedBrightness(amount){if(seedShell)update(seedShell.id,{material:{alpha:amount*100}});}
-let revealFocus='';
 window.addEventListener('pointermove',()=>{revealFocus='';});
 function revealFoundObject(key,root,meshes,point){
  if(!root)return 0;
- const distance=Math.hypot(pointerX-point.x,pointerY-point.y),focused=revealFocus===key;
+ const distance=regionDistance(key,pointerX,pointerY,point),focused=revealFocus===key;
+ findRegions.set(key,{...findRegions.get(key),point,revealed:focused||distance<95});
  if(driveSearchLight(root,point,focused)){
    // Cull only well beyond the beam plus the object's footprint. The shader
    // is already completely black here, so this never exposes a silhouette.
@@ -112,15 +112,15 @@ function lookAround(){
    $('seed').hidden=false;$('seed').style.opacity='0';placeSeed();revealSeed();
  }));
 }
-function pickSeed(){
- if(chapter!=='finding')return;
+function pickSeed(e){
+ if(chapter!=='finding'||!canDiscover('seed',e))return;
  enter('carrying');document.body.dataset.carrying='true';$('seed').setAttribute('aria-label','Seed collected');$('seed').tabIndex=-1;
  place($('seed'),{x:pointerX+14,y:pointerY-12});restoreFoundObject(seedModel,[seedShell]);placeSeed();
  objective('Plant the seed');$('soil').hidden=false;layoutChapter();
  speak('A seed? What does it do?');
 }
 $('seed').onclick=pickSeed;
-$('seed').onfocus=()=>{if(chapter==='finding'){revealFocus='seed';revealSeed();}};
+$('seed').onfocus=()=>{if(chapter==='finding'&&keyboardFocus()){revealFocus='seed';revealSeed();}};
 async function plantSeed(){
  if(chapter!=='carrying')return;
  enter('planting');if(seedModel)update(seedModel.id,{visible:false});$('seed').hidden=true;document.body.dataset.carrying='false';$('soil').disabled=true;objective('');
@@ -156,7 +156,7 @@ function restTogether(){
  })));
 }
 function chapterPointer(x,y){
- const now=performance.now(),distance=Math.hypot(x-pointerX,y-pointerY),speed=distance/Math.max(16,now-lastPointerAt);
+ const now=storyNow(),distance=Math.hypot(x-pointerX,y-pointerY),speed=distance/Math.max(16,now-lastPointerAt);
  pointerX=x;pointerY=y;lastPointerAt=now;
  const hand=$('five').getBoundingClientRect(),atHand=Math.hypot(x-hand.left-hand.width/2,y-hand.top-hand.height/2)<65;
  if(chapter==='play'&&!armDrag&&!turnDrag&&!atHand&&speed>2.2&&distance>100&&chapterTime-chapterAt>3)react('startle');

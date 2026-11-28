@@ -20,7 +20,7 @@ let previewBusy=false;
 async function resetPreview(){
  await Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]);
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
- clearTimeout(typing);speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
+ clearTimeout(typing);storyTimers.clear();$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
  releaseArm({});releaseTurn({});releaseCan({type:'pointercancel'});releaseCollectionDrag({},true);releaseShelf({},true);clearShelfFeedback();releaseHomeDrag({},true);await resetHomeStory();
  // Release handlers may schedule a return gesture; discard those too.
  tasks.length=0;enter('waiting');setPhase('boot');armDrag=null;turnDrag=null;canDrag=null;collectionDrag=null;shelfWipe=null;
@@ -30,7 +30,7 @@ async function resetPreview(){
  for(const side of ['left','right']){arms[side].angle=0;arms[side].releaseAt=-100;arms[side].releaseFrom=0;}
  canCarry=false;canHeld=false;waterAngle=40;waterTarget=40;waterFill=0;waterGuided=false;waterPouring=false;waterAligned=false;bloomAt=-100;
  waterFacing=frontYaw;suppressCanClickUntil=-1;suppressArmClickUntil=-1;
- mothOffered=false;mothWarmth=0;mothPinned=false;mothFlightFrom=null;
+ mothAt={x:145,y:68,z:86};mothOffered=false;mothWarmth=0;mothPinned=false;mothFlightFrom=null;
  capHeld=false;capInBox=false;collectionSettled=false;collectionClickAfter=-100;
  capAt={x:-235,y:5,z:100};boxAt={x:-230,y:0,z:70};
  shelfFirstWipe=false;shelfKeyboardRow=0;shelfScale=homeLayout.shelf.scale;shelfAt={...shelfHome};revealFocus='';
@@ -53,10 +53,10 @@ async function resetPreview(){
  await showRoomModel(false);enter('waiting');setPhase('boot');
 }
 async function requestPreview(stop){
- if(previewBusy)return;previewBusy=true;
+ if(previewBusy)return;previewBusy=true;progressMuted=true;
  try{
    await resetPreview();
-   if(stop)await startPreview(stop);else{visitor='';wakeButton();}
+   if(stop)await startPreview(stop);else{visitor='';clearProgress();progressMuted=false;wakeButton();}
    $('preview-menu').hidden=true;
  }catch(error){console.error('Chapter preview:',error);$('preview-status').textContent='The scene could not jump. Try again once it has loaded.';}
  finally{previewBusy=false;}
@@ -66,7 +66,7 @@ $('preview-restart').onclick=()=>requestPreview('');
 async function startPreview(stop){
  await Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]);
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
- setPhase('lit');began=performance.now()-45000;visitor='friend';
+ setPhase('lit');began=storyNow()-45000;visitor='friend';
  hideWake();$('name-form').hidden=true;$('switch').disabled=true;$('switch').setAttribute('aria-pressed','true');
  $('hanging-light').hidden=false;$('hanging-light').style.maskImage='none';
  standAt=-100;yaw=frontYaw;yawTarget=frontYaw;reaction='';

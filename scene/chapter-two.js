@@ -7,7 +7,7 @@ let standAt=-100,happyAt=-100,nameConfirmed=false;
 let moth=null,mothLeft=null,mothRight=null,mothOffered=false,mothWarmth=0,mothPinned=false,mothAt={x:145,y:68,z:86},mothFlightFrom=null;
 let mothReady=false,twoReady=false,mothOfferAt=0;
 try{chosenName=localStorage.getItem('milo-chosen-name')||'Milo';}catch{}
-const freeArms=()=>['play','end','named-play','garden-end','shelf-home'].includes(chapter)||(chapter==='collection-end'&&collectionSettled);
+const freeArms=()=>((chapter==='home-quiet'||(homeStates()&&!homeMove&&!homeFind&&['home-rug-choice','home-rug-settle','home-blanket','home-blanket-settle'].includes(chapter)))&&!homeDrag)||['play','end','named-play','garden-end','shelf-home'].includes(chapter)||(chapter==='collection-end'&&collectionSettled);
 const namingStates=()=>['name-intro','name-search','name-found','nickname','name-happy','named-play','water-intro','water-find','water-carry','water-aim','water-bloom','water-done','moth-arrival','moth-coax','moth-landed','moth-stay','moth-return','garden-end'].includes(chapter)||chapter.startsWith('collection-')||shelfStates();
 const bounded=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 function withHomeActor(p){const a=homeStates()?homeActor:{x:0,y:0,z:0};return{x:p.x+a.x,y:p.y+a.y,z:p.z+a.z};}
@@ -27,9 +27,7 @@ function refreshArmTargets(p){
  for(const side of ['left','right']){
    const el=$('arm-'+side);el.hidden=!freeArms();
    const h=handScreen(p,side),s=bodyScreen(side==='left'?-66:66,204+p.bodyY,0);
-   place(el,{x:s.x+(h.x-s.x)*.7,y:s.y+(h.y-s.y)*.7});
-   el.style.width=Math.max(44,Math.abs(h.x-s.x)*.55+32)+'px';
-   el.style.height=Math.max(64,Math.abs(h.y-s.y)*.65+25)+'px';
+   fitHit(el,[s,h],16);
  }
  if(freeArms()){
    const down=chapter==='end'?82:0;
@@ -211,12 +209,12 @@ async function startWatering(){
    objective('Give the watering can to '+chosenName);
  }));
 }
-function carryCan(){
- if(!['water-find','water-carry'].includes(chapter))return;
+function carryCan(e){
+ if(!['water-find','water-carry'].includes(chapter)||(chapter==='water-find'&&!canDiscover('can',e)))return;
  restoreFoundObject(wateringCan,canMeshes);canCarry=true;enter('water-carry');$('water-hand').hidden=false;objective('Give the watering can to '+chosenName);
 }
 function revealWateringCan(){revealFoundObject('can',wateringCan,canMeshes,screenPoint(canAt.x+10,canAt.y,canAt.z));}
-$('water-can').onfocus=()=>{if(chapter==='water-find'){revealFocus='can';revealWateringCan();}};
+$('water-can').onfocus=()=>{if(chapter==='water-find'&&keyboardFocus()){revealFocus='can';revealWateringCan();}};
 function giveCan(){
  if(!['water-find','water-carry'].includes(chapter)||!lastPose)return;
  restoreFoundObject(wateringCan,canMeshes);
@@ -229,11 +227,12 @@ function giveCan(){
 $('water-hand').onclick=giveCan;
 $('water-can').onpointerdown=e=>{
  if(e.button>0||!['water-find','water-carry','water-aim'].includes(chapter))return;
+ if(chapter==='water-find'&&!canDiscover('can',e))return;
  canDrag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:waterTarget,moved:false,el:e.currentTarget};e.currentTarget.setPointerCapture?.(e.pointerId);
 };
-$('water-can').onclick=()=>{
+$('water-can').onclick=e=>{
  if(canDrag?.moved||chapterTime<suppressCanClickUntil)return;
- if(chapter==='water-find')carryCan();
+ if(chapter==='water-find')carryCan(e);
 };
 let suppressCanClickUntil=-1;
 $('water-can').onkeydown=e=>{
@@ -300,7 +299,7 @@ function wateringTick(dt){
    const tilted=ready?-35:0;
    const facing=180*(1-waterProgress(waterAngle));
    update(wateringCan.id,{position:canAt,rotation:{x:0,y:facing,z:tilted}});
-   place($('water-can'),screenPoint(canAt.x+10,canAt.y,canAt.z));
+   objectHit($('water-can'),{x:canAt.x+8,y:canAt.y+8,z:canAt.z},{x:45,y:30,z:23},facing,chapter==='water-find'?'can':'');
    place($('water-hand'),handScreen(lastPose,wateringSide));
    const local=rotateVector({x:48,y:17,z:0},0,facing,tilted);
    const nozzle={x:canAt.x+local.x,y:canAt.y+local.y,z:canAt.z+local.z};
@@ -407,6 +406,7 @@ function chapterTwoPose(p){
    const offer=chapter==='moth-return'?1-ease((chapterTime-chapterAt)/3):ease((chapterTime-mothOfferAt)/1.2);
    p.rightZ=55*offer;p.elbowZ=75*offer;p.rightX=0;p.elbowY=0;p.headY=10*offer;p.headX=6*offer;
  }
+ p=wateringPose(p);p=collectionPose(p);p=shelfPose(p);p=homePose(p);
  for(const side of ['left','right']){
    const a=arms[side],held=armDrag?.side===side&&armDrag.moved;
    const weight=held?1:1-ease((chapterTime-a.releaseAt)/1.15);
@@ -415,6 +415,6 @@ function chapterTwoPose(p){
      if(side==='right'){p.elbowZ*=1-weight;p.elbowY*=1-weight;}
    }
  }
- p=wateringPose(p);p=collectionPose(p);p=shelfPose(p);p=homePose(p);
+
  lastPose={...p};refreshArmTargets(p);return p;
 }

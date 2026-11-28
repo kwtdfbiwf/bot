@@ -7,6 +7,7 @@ let homeFloorRadius=null,homeWallLight=null,homeRadiusTarget=0,homeLampOn=false,
 let homeBoxPlaced=false,homeBlanketPlace='',homeSeatDust=[],homeLegs=[],homeAudio=null;
 let homeBulbFlight=0,homeMothFlight=0,homeLitCount=-1,homeKeyboardHold=false,homeMothGarden=false,homeBulbGlow=null,homeLampPool=null;
 let homeCushionAt={x:165,y:40,z:80},homeCushionFlight=null,homeBlanketAt={x:-210,y:17,z:-431},homeBlanketTween=null,homeReturn=null,homePlugAt={x:-280,y:185,z:-770};
+let homeMothTween=null,homeBlanketRotation=0,homeBlanketScale={x:1,y:1,z:1};
 let homePoint={x:0,y:0,z:0};
 const homeSeat={x:-335,y:0,z:155},homeShelfBox={x:-180,y:80,z:-25};
 const homeSeatDustPoints=[];
@@ -145,7 +146,7 @@ async function revealCompleteHome(){
  if(homeFloorRadius)homeFloorRadius.value=2500;if(homeBulbGlow)homeBulbGlow.value=1;if(homeWallLight)homeWallLight.value=1;if(homeLampPool)homeLampPool.value=1;const warmth=searchLights.get(homePacks.lamp.root.id)?.warmth;if(warmth)warmth.value=1;
 }
 async function resetHomeStory(){
- homeEpoch++;releaseHomeDrag({},true);homeReturn=null;homeSuppressUntil=0;homePlugAt={x:-280,y:185,z:-770};homeFind=null;homeDrag=null;homeMove=null;homeStage=0;homeSitTarget=homeSitting=0;homeActor={x:0,y:0,z:0};homeBoxPlaced=false;homeBlanketPlace='';homeLampOn=false;homeRadiusTarget=0;homeLightProgress=0;homeProgress=0;homeLampProgress=0;homeKeyboardHold=false;homeLitCount=-1;homeCushionFlight=null;homeBlanketTween=null;homeMothGarden=false;homeCushionAt={x:165,y:40,z:80};homeBlanketAt={x:-210,y:17,z:-431};
+ homeEpoch++;homeMothTween=null;homeBlanketRotation=0;homeBlanketScale={x:1,y:1,z:1};releaseHomeDrag({},true);homeReturn=null;homeSuppressUntil=0;homePlugAt={x:-280,y:185,z:-770};homeFind=null;homeDrag=null;homeMove=null;homeStage=0;homeSitTarget=homeSitting=0;homeActor={x:0,y:0,z:0};homeBoxPlaced=false;homeBlanketPlace='';homeLampOn=false;homeRadiusTarget=0;homeLightProgress=0;homeProgress=0;homeLampProgress=0;homeKeyboardHold=false;homeLitCount=-1;homeCushionFlight=null;homeBlanketTween=null;homeMothGarden=false;homeCushionAt={x:165,y:40,z:80};homeBlanketAt={x:-210,y:17,z:-431};
  for(const id of ['home-find','home-interact','home-place','home-choices','home-blanket'])$(id).hidden=true;
  document.body.dataset.homeDragging='false';await homeBoot;
  for(const o of homeObjects)update(o.id,{visible:false});
@@ -174,7 +175,7 @@ function resizeHomeView(){
 window.addEventListener('resize',resizeHomeView);
 function homeStep(stage){
  finishHomeReturn();
- if(homeDrag){try{homeDrag.el.releasePointerCapture?.(homeDrag.id);}catch{}homeSuppressUntil=performance.now()+300;}
+ if(homeDrag){try{homeDrag.el.releasePointerCapture?.(homeDrag.id);}catch{}homeSuppressUntil=storyNow()+300;}
  enter(stage);resizeHomeView();homeProgress=0;homeFind=null;$('home-find').hidden=true;$('home-interact').hidden=true;$('home-place').hidden=true;$('home-choices').hidden=true;$('home-blanket').hidden=true;clearShelfFeedback();$('home-interact').disabled=false;
  homeDrag=null;document.body.dataset.homeDragging='false';$('collect-cap').hidden=true;$('shelf-book').hidden=true;$('choice').hidden=true;$('pet').hidden=true;$('five').hidden=true;
 }
@@ -187,9 +188,10 @@ function walkHome(points,done){
 async function findHomeThing(key,point,stage,text,objectiveText){
  const token=homeEpoch;await activateHome();if(token!==homeEpoch)return;
  homeStep(stage);const pack=homePacks[key];await homePack(key,true,true);if(token!==homeEpoch)return;
- homeFind={key,point,pack};revealFoundObject('home-'+key,pack.root,pack.meshes,screenPoint(point.x,point.y,point.z));$('home-find').hidden=false;$('home-find').setAttribute('aria-label',objectiveText);$('spark').hidden=false;objective(objectiveText);if(text)homeSay(text);
+ homeFind={key,point,pack};revealFoundObject('home-'+key,pack.root,pack.meshes,screenPoint(point.x,point.y,point.z));$('home-find').hidden=false;$('home-find').setAttribute('aria-label',objectiveText);$('spark').hidden=false;objective(objectiveText);hideWaiting();if(text)homeSay(text);
 }
-function homeTask(label,point){homePoint=point;$('home-interact').hidden=false;$('home-interact').setAttribute('aria-label',label);objective(label);}
+function hideWaiting(){if($('dialogue').textContent==='...'){$('dialogue').hidden=true;$('dialogue').textContent='';}}
+function homeTask(label,point){hideWaiting();homePoint=point;$('home-interact').hidden=false;$('home-interact').setAttribute('aria-label',label);objective(label);}
 async function beginHomeStory(){
  const token=homeEpoch;await homeBoot;if(token!==homeEpoch)return;
  await activateHome();homeStep('home-box');homePack('thread',true);
@@ -233,7 +235,7 @@ function lampFixed(){
  homeStep('home-lamp-switch');homeAim(frontYaw);homeTask('Turn on the lamp',{x:-77,y:230,z:-500});homeSound('click');
 }
 async function lampOn(){
- homeStep('home-lamp-warm');objective('');await showHomeStage(2);homeSound('click');homeMothFlight=chapterTime;
+ homeStep('home-lamp-warm');objective('');await showHomeStage(2);homeSound('click');flyHomeMoth({x:-77,y:409,z:-560},2);
  homeSay('Now you can put your light down.',()=>walkHome([{x:20,y:0,z:-250},{x:0,y:0,z:0}],()=>{
    homeAim(frontYaw);homeStep('home-creak');homeSound('creak');
    homeSay('That wasn’t me.',()=>findHomeThing('bed',{x:-445,y:100,z:155},'home-bed-find',null,'Find where the sound came from'));
@@ -282,21 +284,20 @@ function blanketFound(){
  });
 }
 function placeBlanket(where){
- homeBlanketPlace=where;homeStep('home-blanket-settle');homeSound('cloth');objective('');
- const to=where==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};
- homeBlanketTween={from:{...homeBlanketAt},to,started:chapterTime,where,carrySlippers:homeStage<4};showHomeStage(4);
+ homeStep('home-blanket-settle');homeSound('cloth');objective('');
+ moveHomeBlanket(where,2,homeStage<4);showHomeStage(4);
  homeAfter(2.1,()=>homeSay('Should we leave it like this?',()=>homeChoices(['Yes, just like this',startHomeLights],['Try the other place',()=>placeBlanket(homeBlanketPlace==='lap'?'bed':'lap')])));
 }
 function startHomeLights(){
- homeStep('home-moth-up');objective('');homeMothFlight=chapterTime;
+ homeStep('home-moth-up');objective('');flyHomeMoth({x:-220,y:682,z:-581},3);
  homeAfter(2,()=>homeSay('What did you find?',()=>findHomeThing('connector',{x:-235,y:150,z:-770},'home-connector-find',null,'Follow the moth')));
 }
 function connectorFound(){
  restoreFoundObject(homePacks.connector.root,homePacks.connector.meshes);homeStep('home-stand');$('spark').hidden=true;objective('');
- if(homeBlanketPlace==='lap'){homeWrite('Home Folded Blanket',{position:{x:-445,y:113,z:260},rotation:{y:0},scale:{x:1.7,y:.22,z:1.7}});homeBlanketPlace='bed';}
- homeSitTarget=0;homeAfter(1.8,()=>walkHome([{x:-320,y:0,z:155},{x:-320,y:0,z:-700},{x:-180,y:0,z:-700}],()=>{
-   homeAim(180);homeStep('home-connect');homePack('plug',true);homeTask('Join the ends',{x:-280,y:185,z:-770});
- }));
+ const stand=()=>{homeSitTarget=0;homeAfter(1.8,()=>walkHome([{x:-320,y:0,z:155},{x:-320,y:0,z:-700},{x:-180,y:0,z:-700}],()=>{
+   homeAim(180);homeStep('home-connect');homePack('plug',true);homeTask('Join the ends',{...homePlugAt});
+ }));};
+ if(homeBlanketPlace==='lap')moveHomeBlanket('bed',1.1,false,stand);else stand();
 }
 function endsJoined(){
  homeStep('home-pull');homePack('plug',false);homePack('cord',true);homeSound('click');homeTask('Pull the cord',{x:-230,y:130,z:-770});
@@ -316,12 +317,12 @@ function homeLightsOn(){
 function homeComment(line){homeSay(line,()=>homeAfter(3,()=>{$('dialogue').hidden=true;}));}
 $('home-blanket').onclick=()=>{
  if(chapter!=='home-quiet')return;
- const where=homeBlanketPlace==='lap'?'bed':'lap';homeBlanketPlace=where;
- homeBlanketTween={from:{...homeBlanketAt},to:where==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260},started:chapterTime,where,carrySlippers:false};
+ moveHomeBlanket(homeBlanketPlace==='lap'?'bed':'lap');
  homeComment('Like that?');
 };
-$('home-find').onfocus=()=>{if(homeFind){revealFocus='home-'+homeFind.key;}};
-$('home-find').onclick=()=>{
+$('home-find').onfocus=()=>{if(homeFind&&keyboardFocus()){revealFocus='home-'+homeFind.key;}};
+$('home-find').onclick=e=>{
+ if(!homeFind||!canDiscover('home-'+homeFind.key,e))return;
  const actions={'home-rug-find':rollFound,'home-cable-find':cableFound,'home-lamp-find':lampFound,'home-bed-find':bedFound,'home-blanket-find':blanketFound,'home-connector-find':connectorFound};actions[chapter]?.();
 };
 function activateHomeTask(){
@@ -335,8 +336,8 @@ function activateHomeTask(){
    homeProgress=clamp(homeProgress+.22);if(chapter==='home-rug-unroll')startRugAuto();else if(homeProgress>=1)coverRemoved();
  }
 }
-$('home-interact').onclick=e=>{if((e?.detail||0)>0&&performance.now()<homeSuppressUntil)return;activateHomeTask();};
-$('home-place').onclick=()=>{if(chapter==='home-quiet'){homeMothGarden=true;homeMothFlight=chapterTime;homeComment('It seems happy here.');}else activateHomeTask();};
+$('home-interact').onclick=e=>{if((e?.detail||0)>0&&storyNow()<homeSuppressUntil)return;activateHomeTask();};
+$('home-place').onclick=()=>{if(chapter==='home-quiet'){homeMothGarden=true;flyHomeMoth({x:145,y:68,z:86},3);homeComment('It seems happy here.');}else activateHomeTask();};
 $('home-interact').onkeydown=e=>{
  if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();activateHomeTask();}
 };
@@ -346,7 +347,7 @@ $('home-interact').onpointerdown=e=>{
  if(['home-lamp-switch','home-quiet'].includes(chapter)){homeSuppressUntil=0;return;}
  if(!['home-box','home-rug-unroll','home-cover','home-bed-clean','home-cushion','home-blanket','home-connect','home-pull','home-lamp-hold'].includes(chapter))return;
  finishHomeReturn();
- e.currentTarget.setPointerCapture?.(e.pointerId);homeSuppressUntil=performance.now()+400;
+ e.currentTarget.setPointerCapture?.(e.pointerId);homeSuppressUntil=storyNow()+400;
  homeDrag={id:e.pointerId,kind:chapter,el:e.currentTarget,start:{x:e.clientX,y:e.clientY},last:{x:e.clientX,y:e.clientY},progress:homeProgress,boxFrom:{...boxAt},cushionFrom:{...homeCushionAt},blanketFrom:{...homeBlanketAt},plugFrom:{...homePlugAt}};
  document.body.dataset.homeDragging='true';if(chapter==='home-bed-clean')showShelfCloth(e.clientX,e.clientY);
 };
@@ -389,7 +390,7 @@ function returnHomeObject(drag){
 }
 function releaseHomeDrag(e={},cancel=false){
  const drag=homeDrag;if(!drag||(e.pointerId!==undefined&&e.pointerId!==drag.id))return;
- try{drag.el.releasePointerCapture?.(drag.id);}catch{}homeDrag=null;homeSuppressUntil=performance.now()+300;document.body.dataset.homeDragging='false';clearShelfFeedback();
+ try{drag.el.releasePointerCapture?.(drag.id);}catch{}homeDrag=null;homeSuppressUntil=storyNow()+300;document.body.dataset.homeDragging='false';clearShelfFeedback();
  if(cancel){returnHomeObject(drag);if(drag.kind==='home-pull')homeProgress=0;return;}
  const end=drag.last;
  if(drag.kind==='home-box'){
@@ -431,7 +432,7 @@ function homePose(p){
  else if(chapter==='home-moth-up'||chapter==='home-connector-find'||chapter==='home-lights'){p.headX=-24;p.headY=homeSitting?-50:0;}
  if(homeFind&&gazeActive){const face=bodyScreen(0,317+p.bodyY,75);p.headY=bounded((pointerX-face.x)/innerWidth*45,-25,25);p.headX=bounded((pointerY-face.y)/innerHeight*40,-24,24);}
  if(chapter==='home-quiet'&&!reduced)p.headZ=Math.sin(chapterTime*.5)*1.2;
- if(!speechTyping&&performance.now()>speechUntil)return p;
+ if(!speechTyping&&storyNow()>speechUntil)return p;
  if(!homeMove&&!['home-lamp-hold','home-connect','home-pull'].includes(chapter))p.headY=bounded(((frontYaw-yaw)%360+540)%360-180,-80,80);
  return p;
 }
@@ -440,12 +441,22 @@ function homeTick(dt){
  if(homeMove){
    const move=homeMove;move.elapsed+=dt;const a=move.points[move.segment],b=move.points[move.segment+1],g=ease(move.elapsed/move.duration);
    homeActor={x:a.x+(b.x-a.x)*g,y:0,z:a.z+(b.z-a.z)*g};homeAim(Math.atan2(b.x-a.x,b.z-a.z)*180/Math.PI);
-   if(g===1){move.segment++;move.elapsed=0;if(move.segment>=move.points.length-1){homeMove=null;$('home-interact').disabled=false;move.done?.();}else{const c=move.points[move.segment+1];move.duration=Math.max(.8,Math.hypot(c.x-b.x,c.z-b.z)/100);}}
+   if(g===1){move.segment++;move.elapsed=0;if(move.segment>=move.points.length-1){homeMove=null;$('home-interact').disabled=false;hideWaiting();move.done?.();}else{const c=move.points[move.segment+1];move.duration=Math.max(.8,Math.hypot(c.x-b.x,c.z-b.z)/100);}}
  }
  write('Robot',{position:homeActor});homeWrite('Home Actor Shadow',{visible:true,position:{x:homeActor.x,y:.35,z:homeActor.z+13},rotation:{x:-90,y:0,z:-yaw}});
  if(homeFloorRadius)homeFloorRadius.value+=(homeRadiusTarget-homeFloorRadius.value)*(1-Math.exp(-dt*1.8));
  homeRugAngle+=(homeRugTarget-homeRugAngle)*(1-Math.exp(-dt*5));if(Math.abs(homeRugAngle-homeRugTarget)<.001)homeRugAngle=homeRugTarget;
- if(homeFind){const f=homeFind;homeAim(Math.atan2(f.point.x-homeActor.x,f.point.z-homeActor.z)*180/Math.PI);if(f.key==='lamp')homeWrite('Interior Lamp Bulb',{visible:false});revealFoundObject('home-'+f.key,f.pack.root,f.pack.meshes,screenPoint(f.point.x,f.point.y,f.point.z));place($('home-find'),screenPoint(f.point.x,f.point.y,f.point.z));$('home-find').style.width=f.key==='bed'?'220px':'90px';$('home-find').style.height=f.key==='bed'?'130px':'90px';}
+ if(homeFind){
+   const f=homeFind;homeAim(Math.atan2(f.point.x-homeActor.x,f.point.z-homeActor.z)*180/Math.PI);
+   if(f.key==='lamp')homeWrite('Interior Lamp Bulb',{visible:false});
+   const shape={roll:[{x:0,y:32,z:75},{x:240,y:31,z:31}],lamp:[{x:-77,y:298,z:-560},{x:64,y:106,z:64}],bed:[{x:-445,y:110,z:155},{x:150,y:100,z:230}],blanket:[homeBlanketAt,{x:70,y:17,z:45}],connector:[{x:-235,y:150,z:-770},{x:14,y:10,z:12}]}[f.key];
+   if(shape)objectHit($('home-find'),...shape,0,'home-'+f.key);
+   else if(f.key==='cable'){
+     const points=[[65,2,55],[95,2,-80],[85,2,-240],[25,2,-370],[-77,2,-450],[-77,190,-545]].map(p=>screenPoint(...p));
+     const bounds=fitHit($('home-find'),points,20);findRegions.set('home-cable',{...findRegions.get('home-cable'),bounds,segments:points});
+   }
+   revealFoundObject('home-'+f.key,f.pack.root,f.pack.meshes,screenPoint(f.point.x,f.point.y,f.point.z));
+ }
  if(homeBoxPlaced){
    if(typeof homeBoxPlaced==='object'){const g=ease((chapterTime-homeBoxPlaced.started)/1.1),a=homeBoxPlaced.from;boxAt={x:a.x+(homeShelfBox.x-a.x)*g,y:a.y+(homeShelfBox.y-a.y)*g,z:a.z+(homeShelfBox.z-a.z)*g};}
    else boxAt={...homeShelfBox};capAt={x:boxAt.x,y:boxAt.y+7,z:boxAt.z};
@@ -479,23 +490,28 @@ function homeTick(dt){
    homeWrite('Interior Daybed Pillow',{position:homeCushionAt,rotation:{x:-7+25*g,y:15*(1-g),z:12-19*g}});if(g===1)homeCushionFlight=null;
  }
  if(homeBlanketTween){
-   const a=homeBlanketTween.from,b=homeBlanketTween.to,g=ease((chapterTime-homeBlanketTween.started)/2),lap=homeBlanketTween.where==='lap';
-   homeBlanketAt={x:a.x+(b.x-a.x)*g,y:a.y+(b.y-a.y)*g+Math.sin(g*Math.PI)*60,z:a.z+(b.z-a.z)*g};
-   homeWrite('Home Folded Blanket',{position:homeBlanketAt,rotation:{y:(lap?90:0)*g},scale:{x:1+((lap ? .7 : 1.7)-1)*g,y:1-.78*g,z:1+((lap ? .9 : 1.7)-1)*g}});
-   if(homeBlanketTween.carrySlippers)homeWrite('Interior Slippers',{position:{x:-165-70*g,y:0,z:-731+721*g}});if(g===1)homeBlanketTween=null;
+   const r=homeBlanketTween,g=ease((chapterTime-r.started)/r.duration),a=r.from,b=r.to;
+   homeBlanketAt={x:a.x+(b.x-a.x)*g,y:a.y+(b.y-a.y)*g+Math.sin(g*Math.PI)*r.arc,z:a.z+(b.z-a.z)*g};
+   homeBlanketRotation=r.rotation+(r.targetRotation-r.rotation)*g;
+   homeBlanketScale={x:r.scale.x+(r.targetScale.x-r.scale.x)*g,y:r.scale.y+(r.targetScale.y-r.scale.y)*g,z:r.scale.z+(r.targetScale.z-r.scale.z)*g};
+   writeHomeBlanket();
+   if(r.carrySlippers)homeWrite('Interior Slippers',{position:{x:-165-70*g,y:0,z:-731+721*g}});
+   if(g===1){homeBlanketTween=null;r.done?.();saveProgress(chapter);}
  }
  if(moth){
    const cable=['home-cable-intro','home-cable-find','home-lamp-find'].includes(chapter);
+   let flight=false;
    if(cable){
      const g=ease((chapterTime-homeMothFlight)/3),q=pointAtHeight(pointerX,pointerY,120),moving=chapter==='home-cable-intro'&&g<1;
      const goal=moving?{x:bounded(q.x,-250,250),y:120+Math.sin(chapterTime*4)*12,z:bounded(q.z,-150,180)}:{x:65,y:8,z:55};
-     mothAt={x:mothAt.x+(goal.x-mothAt.x)*dt*3,y:mothAt.y+(goal.y-mothAt.y)*dt*3,z:mothAt.z+(goal.z-mothAt.z)*dt*3};update(moth.id,{position:mothAt});
+     const blend=1-Math.exp(-dt*3);mothAt={x:mothAt.x+(goal.x-mothAt.x)*blend,y:mothAt.y+(goal.y-mothAt.y)*blend,z:mothAt.z+(goal.z-mothAt.z)*blend};flight=true;
+   }else if(homeMothTween){
+     const r=homeMothTween,g=ease((chapterTime-r.started)/r.duration);
+     mothAt={x:r.from.x+(r.to.x-r.from.x)*g,y:r.from.y+(r.to.y-r.from.y)*g+Math.sin(g*Math.PI)*r.arc,z:r.from.z+(r.to.z-r.from.z)*g};
+     flight=g<1;if(g===1){mothAt={...r.to};homeMothTween=null;}
    }
-   const up=['home-moth-up','home-connector-find','home-stand','home-connect','home-pull','home-lights','home-evening','home-quiet'].includes(chapter);
-   if(homeMothGarden){const g=ease((chapterTime-homeMothFlight)/3);update(moth.id,{position:{x:-220+365*g,y:682-614*g+Math.sin(g*Math.PI)*30,z:-581+667*g}});}
-   else if(up){const g=ease((chapterTime-homeMothFlight)/3);update(moth.id,{position:{x:-77-143*g,y:409+273*g,z:-560-21*g}});}
-   else if(homeLampOn&&!cable){const g=ease((chapterTime-homeMothFlight)/2);update(moth.id,{position:{x:145-222*g,y:68+341*g+Math.sin(g*Math.PI)*60,z:86-646*g}});}
-   const flight=(up||homeMothGarden)&&chapterTime-homeMothFlight<3||chapter==='home-lamp-warm'||chapter==='home-cable-intro';const flap=Math.sin(chapterTime*(flight?22:2))*(flight?30:3);
+   update(moth.id,{position:mothAt});
+   const flap=Math.sin(chapterTime*(flight?22:2))*(flight?30:3);
    update(mothLeft.id,{rotation:{y:-25-flap}});update(mothRight.id,{rotation:{y:25+flap}});
  }
  if(chapter==='home-connect'&&lastPose){const h=projectedHand(lastPose,'right');homeWrite('Home Connector',{position:{x:h.x,y:h.y+8,z:h.z}});}
@@ -507,7 +523,7 @@ function homeTick(dt){
  if(chapter==='home-quiet'){
    $('home-interact').hidden=false;$('home-interact').setAttribute('aria-label','Sit with '+chosenName);homePoint={x:homeActor.x,y:320,z:homeActor.z};
    $('home-place').hidden=false;$('home-place').setAttribute('aria-label','Visit the plant');place($('home-place'),screenPoint(145,50,86));
-   $('home-blanket').hidden=false;const b=homeBlanketPlace==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};place($('home-blanket'),screenPoint(b.x,b.y,b.z));
+   $('home-blanket').hidden=false;objectHit($('home-blanket'),homeBlanketAt,{x:70*homeBlanketScale.x,y:17*homeBlanketScale.y,z:45*homeBlanketScale.z},homeBlanketRotation);
    $('collect-box').hidden=false;$('collect-box').setAttribute('aria-label','Look at the keepsake box');place($('collect-box'),screenPoint(boxAt.x,boxAt.y+15,boxAt.z));
  }
  if(!homeMove&&!$('home-interact').hidden){
@@ -516,8 +532,9 @@ function homeTick(dt){
    if(chapter==='home-connect')point=homePlugAt;
    if(chapter==='home-blanket')point=homeBlanketAt;
    if(chapter==='home-cushion')point={x:homeCushionAt.x-445,y:homeCushionAt.y,z:homeCushionAt.z+155};
-   place($('home-interact'),screenPoint(point.x,point.y,point.z));
-   $('home-interact').style.width=chapter==='home-bed-clean'?'200px':'80px';$('home-interact').style.height=chapter==='home-bed-clean'?'130px':'70px';
+   if(['home-lamp-hold','home-lamp-switch'].includes(chapter))point={x:-77,y:298,z:-560};
+   const half=['home-lamp-hold','home-lamp-switch'].includes(chapter)?{x:64,y:106,z:64}:chapter==='home-quiet'?{x:100,y:90,z:80}:chapter==='home-bed-clean'?{x:140,y:10,z:210}:chapter==='home-cushion'?{x:104,y:37,z:53}:chapter==='home-blanket'?{x:70*homeBlanketScale.x,y:17*homeBlanketScale.y,z:45*homeBlanketScale.z}:chapter==='home-cover'?{x:150,y:50,z:180}:chapter==='home-box'?{x:34,y:14,z:24}:{x:24,y:24,z:24};
+   objectHit($('home-interact'),point,half,chapter==='home-blanket'?homeBlanketRotation:0);
  }
 }
 
@@ -536,7 +553,18 @@ async function previewHomeChapter(stop){
  }
  if(stop==='cosy'){
    homeActor={...homeSeat};homeSitting=homeSitTarget=1;homeAim(90);homeStep('home-quiet');objective('');$('dialogue').hidden=true;$('shelf-book').hidden=false;
-   await homePack('blanket',true);homeWrite('Home Folded Blanket',{position:{x:-445,y:113,z:260},rotation:{y:0},scale:{x:1.7,y:.22,z:1.7}});homeWrite('Interior Slippers',{position:{x:-235,y:0,z:-10}});
+   await homePack('blanket',true);homeBlanketPlace='bed';homeBlanketAt={x:-445,y:113,z:260};homeBlanketRotation=0;homeBlanketScale={x:1.7,y:.22,z:1.7};writeHomeBlanket();mothAt={x:-220,y:682,z:-581};update(moth.id,{position:mothAt});homeWrite('Interior Slippers',{position:{x:-235,y:0,z:-10}});
  }
  if(homeFloorRadius)homeFloorRadius.value=homeRadiusTarget;
+}
+function writeHomeBlanket(){homeWrite('Home Folded Blanket',{position:homeBlanketAt,rotation:{y:homeBlanketRotation},scale:homeBlanketScale});}
+function moveHomeBlanket(where,duration=2,carrySlippers=false,done){
+ homeBlanketPlace=where;
+ const to=where==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};
+ const distance=Math.hypot(to.x-homeBlanketAt.x,to.y-homeBlanketAt.y,to.z-homeBlanketAt.z);
+ homeBlanketTween={from:{...homeBlanketAt},to,rotation:homeBlanketRotation,targetRotation:where==='lap'?90:0,scale:{...homeBlanketScale},targetScale:where==='lap'?{x:.7,y:.22,z:.9}:{x:1.7,y:.22,z:1.7},arc:Math.min(60,distance*.18),duration,started:chapterTime,where,carrySlippers,done};
+}
+function flyHomeMoth(to,duration){
+ const distance=Math.hypot(to.x-mothAt.x,to.y-mothAt.y,to.z-mothAt.z);homeMothFlight=chapterTime;
+ homeMothTween=distance<1?null:{from:{...mothAt},to:{...to},duration,started:chapterTime,arc:Math.min(30,distance*.12)};
 }

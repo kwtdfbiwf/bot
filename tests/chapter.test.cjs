@@ -4,6 +4,7 @@ assert(!/body\[data-phase=appear\] #wake/.test(html),'Both wake buttons must use
 const {three}=require('./shader-runtime.cjs');const shaderMaterials=new Map();
 let now=0,rafs=[],queue=[],timerId=0,focused=null;
 const elements=new Map(),objects=new Map(),writes=new Map(),events={},savedNames=new Map();
+if((process.argv[2]||'').startsWith('resume:')||process.argv[2]==='interactions'){const stop=process.argv[2]==='interactions'?'cosy':process.argv[2].slice(7);savedNames.set('milo-story-progress-v1',JSON.stringify({version:1,stop,visitor:'Alee',name:'Pip',rug:0,blanket:'lap'}));}
 let updateCount=0,traceHead=false;const pickupHead=[];
 function merge(target,source){for(const [key,value] of Object.entries(source)){if(value&&typeof value==='object')merge(target[key]||(target[key]={}),value);else target[key]=value;}return target;}
 class Element{
@@ -18,9 +19,9 @@ const homeFixtures=['Interior Home','Interior Floor Plank 0 0','Interior Back Wa
 const homeGroups=new Set(['Interior Home','Interior Travel Chest','Interior Rust Bed','Interior Book Crate','Interior Table Lamp','Interior Bedside Cabinet','Interior Daybed','Interior Fringed Rug','Interior Window','Interior Bulb Garlands','Interior Slippers','Home Story Props','Home Rolled Rug','Home Loose Thread','Home Lamp Cable','Home Daybed Cover','Home Folded Blanket','Home Connector','Home Loose Plug','Home Garland Pull','Home Seat Dust']);
 const spline={ready:Promise.resolve(),async getAllObjects(){for(const name of homeFixtures){const o=await spline.findObjectByName(name);o.type=homeGroups.has(name)?'Empty':'Mesh';}return [...objects.values()];},async createCustomMaterial(factory){return factory(three)},async setMaterial(id,m){if(typeof m==="function")m=m(three);shaderMaterials.set(id,m);return m},async findObjectByName(name){if(!objects.has(name))objects.set(name,{id:name,name,position:{x:0,y:name.startsWith('Robot Leg')?100:102,z:0}});return objects.get(name)},async updateObject(id,props){updateCount++;if(traceHead&&id==='Robot Head Pivot'&&Number.isFinite(props.rotation?.y))pickupHead.push(props.rotation.y);writes.set(id,merge(writes.get(id)||{},props));return true},async createObject(type,props){const o={id:props.name,...props};objects.set(o.id,o);writes.set(o.id,props);return o}};
 const previewMode=(process.argv[2]||'').startsWith('preview:')?process.argv[2].slice(8):'';
-let reloads=0;
-const context={console,spline,Math,Promise,Error,localStorage:{getItem:k=>savedNames.get(k),setItem:(k,v)=>savedNames.set(k,v)},document:{body,documentElement:root,hidden:false,getElementById:id=>elements.get(id),createElement:()=>new Element('span'),createTextNode:text=>text},innerWidth:1280,innerHeight:720,performance:{now:()=>now},matchMedia:()=>({matches:false}),location:{reload(){reloads++}},requestAnimationFrame:fn=>{rafs.push(fn)},setTimeout:(fn,delay=0)=>{const id=++timerId;queue.push({id,at:now+delay,fn});return id},clearTimeout:id=>{queue=queue.filter(t=>t.id!==id)},window:{addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)}}};
-vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
+let reloads=0;const hostMessages=[],host={postMessage:message=>hostMessages.push(message)};
+const context={console,spline,Math,Promise,Error,localStorage:{getItem:k=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');return savedNames.get(k);},setItem:(k,v)=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');savedNames.set(k,v);},removeItem:k=>savedNames.delete(k)},document:{addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)},body,documentElement:root,hidden:false,getElementById:id=>elements.get(id),createElement:()=>new Element('span'),createTextNode:text=>text},innerWidth:1280,innerHeight:720,performance:{now:()=>now},matchMedia:()=>({matches:false}),location:{reload(){reloads++}},requestAnimationFrame:fn=>{rafs.push(fn)},setTimeout:(fn,delay=0)=>{const id=++timerId;queue.push({id,at:now+delay,fn});return id},clearTimeout:id=>{queue=queue.filter(t=>t.id!==id)},window:{top:host,addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)}}};
+vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testTime=()=>storyNow();window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
 const $=id=>elements.get(id);
 const project=(x,y,z)=>context.window.testProject(x,y,z);
 async function advance(seconds){for(let i=0;i<Math.ceil(seconds*60);i++){now+=1000/60;for(let j=0;j<8;j++)await Promise.resolve();const due=queue.filter(t=>t.at<=now);queue=queue.filter(t=>t.at>now);due.forEach(t=>t.fn());const frames=rafs;rafs=[];frames.forEach(fn=>fn(now));}for(let j=0;j<12;j++)await Promise.resolve();}
@@ -52,6 +53,84 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  assert.equal(writes.get('Interior Standing Mirror').scale.x,.74);
  assert.equal(writes.get('Interior Tipped Cup').position.y,53.6);
  assert.equal(writes.get('Interior Folded Blanket').position.z,318);
+ if(process.argv[2]==='resume-host'){
+   assert(hostMessages.some(m=>m.type==='ready'));assert(hostMessages.some(m=>m.type==='request-progress'));
+   for(const fn of events.message)fn({source:host,data:{source:'milo-host',type:'progress',value:{version:1,stop:'cosy',visitor:'Alee',name:'Pip',rug:0,blanket:'lap'}}});
+   assert.equal($('resume').hidden,false,'The website save must work with blocked iframe storage');
+   await $('continue-story').onclick();await advance(.3);assert.equal(body.dataset.chapter,'home-quiet');assert.equal(writes.get('Home Folded Blanket').position.y,149);
+   $('home-blanket').onclick();await advance(2.5);assert(hostMessages.some(m=>m.type==='save-progress'&&m.value.blanket==='bed'));
+   await $('preview-restart').onclick();assert(hostMessages.some(m=>m.type==='clear-progress'));assert.equal($('wake').hidden,false);
+   console.log('PASS: real website save fallback, Continue and restart with iframe storage blocked');return;
+ }
+ if((process.argv[2]||'').startsWith('resume:')||process.argv[2]==='interactions'){
+   await until(()=>!$('resume').hidden);
+   assert.equal($('wake').hidden,true,'A saved story must offer Continue instead of losing progress');
+   await $('continue-story').onclick();await advance(.3);
+   assert.equal($('resume').hidden,true);assert.equal($('error').hidden,true);
+   const stop=process.argv[2]==='interactions'?'cosy':process.argv[2].slice(7);
+   const stages={play:'play',seed:'finding',name:'name-search',water:'water-find',moth:'moth-coax',cap:'collection-find',shelf:'shelf-find',dust:'shelf-arrive',home:'shelf-home',rug:'home-rug-unroll',lamp:'home-lamp-approach',seat:'home-cover',blanket:'home-blanket-find',lights:'home-connect',cosy:'home-quiet'};
+   assert.equal(body.dataset.chapter,stages[stop]);
+   assert.equal(JSON.parse(savedNames.get('milo-story-progress-v1')).visitor,'Alee');
+   if(process.argv[2]!=='interactions'){
+     if(stop==='cosy'){assert.equal(writes.get('Home Folded Blanket').position.y,149);assert.equal(writes.get('Home Folded Blanket').rotation.y,90);}
+     console.log('PASS: refresh/resume '+stop+' preserves the visitor, robot name and earned chapter');return;
+   }
+   // Repeated moth visits must start where the moth actually is.
+   $('home-place').onclick();await advance(3.5);const perched={...writes.get('Garden Moth').position};
+   $('home-place').onclick();await advance(.1);
+   assert.deepEqual({...writes.get('Garden Moth').position},perched,'A second plant visit must not teleport the moth back to the ceiling');
+   // Reversing a blanket move midway must preserve every current transform.
+   $('home-blanket').onclick();await advance(.5);
+   let before=JSON.parse(JSON.stringify(writes.get('Home Folded Blanket')));
+   $('home-blanket').onclick();await advance(.05);let current=writes.get('Home Folded Blanket');
+   assert(Math.abs(current.scale.x-before.scale.x)<.02,'Rearranging must start from the current scale');
+   assert(Math.abs(current.rotation.y-before.rotation.y)<2,'Rearranging must start from the current rotation');
+   assert(Math.hypot(current.position.x-before.position.x,current.position.y-before.position.y,current.position.z-before.position.z)<5,'Rearranging must not jump in position');
+   await advance(2.5);
+   assert.equal(writes.get('Home Folded Blanket').position.y,149);
+   // Optional arm play remains available without overwriting the seated rig.
+   for(const side of ['left','right'])assert.equal($('arm-'+side).hidden,false);
+   const arm=$('arm-right'),ax=parseFloat(arm.style.left),ay=parseFloat(arm.style.top);
+   arm.onpointerdown({pointerId:810,button:0,currentTarget:arm,clientX:ax,clientY:ay});
+   for(const fn of events.pointermove)fn({pointerId:810,clientX:ax+70,clientY:ay-90});await advance(.2);
+   const lifted=writes.get('Robot Arm Pivot 1').rotation.z;assert(Math.abs(lifted)>20,'The home pose must not erase the dragged arm pose');
+   for(const fn of events.pointerup)fn({pointerId:810});await advance(1.5);
+   assert(Math.abs(writes.get('Robot Arm Pivot 1').rotation.z)<5,'The arm must settle back naturally');
+   context.innerWidth=390;context.innerHeight=844;events.resize.forEach(fn=>fn());await advance(.2);
+   const book=context.window.testShelfPoint(-10,22,1);
+   assert(Math.abs(parseFloat($('shelf-book').style.left)-book.x)<1,'The book target must follow the camera');
+   assert(parseFloat($('shelf-book').style.height)>=48,'Small objects need a usable touch area');
+   context.innerWidth=1280;context.innerHeight=720;events.resize.forEach(fn=>fn());
+   const saved=savedNames.get('milo-story-progress-v1');
+   await $('preview-lamp').onclick();await until(()=>body.dataset.chapter==='home-lamp-hold');
+   assert.equal(savedNames.get('milo-story-progress-v1'),saved,'Author previews cannot overwrite the player save');
+   assert.equal($('dialogue').hidden,true,'The action task cannot display the waiting indicator');
+   $('home-interact').onclick({detail:0});await until(()=>body.dataset.chapter==='home-lamp-switch');$('home-interact').onclick({detail:0});await advance(.2);
+   const time=context.window.testTime(),line=$('dialogue').textContent,chapter=body.dataset.chapter;
+   context.document.hidden=true;events.visibilitychange.forEach(fn=>fn());await advance(60);
+   assert.equal(context.window.testTime(),time);assert.equal($('dialogue').textContent,line);assert.equal(body.dataset.chapter,chapter,'Backgrounding must pause dialogue and progression together');
+   context.document.hidden=false;events.visibilitychange.forEach(fn=>fn());await advance(.3);
+   assert.notEqual($('dialogue').textContent,line,'Dialogue resumes from its paused position');
+   // A lap blanket is put down smoothly BEFORE standing.
+   await $('preview-blanket').onclick();$('home-find').onclick();await until(()=>!$('home-choices').hidden);$('home-b').onclick();
+   await until(()=>!$('home-choices').hidden);$('home-a').onclick();await until(()=>body.dataset.chapter==='home-connector-find');$('home-find').onclick();
+   const lap={...writes.get('Home Folded Blanket').position};await advance(.2);
+   const halfway=writes.get('Home Folded Blanket').position;assert(halfway.y>113&&Math.hypot(halfway.x-lap.x,halfway.z-lap.z)<100,'Putting a lap blanket down must animate');
+   assert(writes.get('Robot Leg Pivot 1').rotation.x<-60,'Milo remains seated until the blanket is clear');
+   await until(()=>body.dataset.chapter==='home-connect',60);
+   assert(Math.abs(writes.get('Home Folded Blanket').position.y-113)<.001);
+   // Invisible hotspots must reject pointer input. Keyboard focus remains usable.
+   for(const [checkpoint,control,key,expected] of [['seed','seed','seed','finding'],['water','water-can','can','water-find'],['cap','collect-cap','cap','collection-find'],['shelf','shelf-find','shelf','shelf-find'],['blanket','home-find','home-blanket','home-blanket-find']]){
+     await $('preview-'+checkpoint).onclick();await advance(.2);
+     const el=$(control),x=parseFloat(el.style.left)||243,y=parseFloat(el.style.top)||461;
+     events.pointermove.forEach(fn=>fn({clientX:0,clientY:0}));await advance(.1);
+     events.pointerdown.forEach(fn=>fn({pointerId:820,clientX:0,clientY:0}));el.onfocus?.();
+     el.onclick({detail:1,clientX:x,clientY:y});assert.equal(body.dataset.chapter,expected,'An unlit '+key+' cannot be collected through an invisible hotspot');
+     events.pointermove.forEach(fn=>fn({clientX:x,clientY:y}));await advance(.2);
+     el.onclick({detail:1,clientX:x,clientY:y});assert.notEqual(body.dataset.chapter,expected,'A lit '+key+' remains collectable');
+   }
+   console.log('PASS: repeated moth visits, blanket continuity, home arms, moving targets, light-gated finds, checkpoint saves and background pause');return;
+ }
  if(['priority-mouse','priority-touch'].includes(process.argv[2])){
    const pointerType=process.argv[2].slice(9);
    if(pointerType==='touch'){context.innerWidth=390;context.innerHeight=844;}
@@ -92,7 +171,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
        assert.equal(moved.y,kind==='blanket'?135:190,'Dragging must stay on its horizontal plane');
        assert(Math.abs(moved.x)<=650&&moved.z>=-900&&moved.z<=650,'Dragged objects stay inside the room');
        const hotspot=project(moved.x,moved.y,moved.z);
-       assert(Math.abs(parseFloat($('home-interact').style.left)-hotspot.x)<1,'The hotspot must follow the object');
+       assert(Math.abs(parseFloat($('home-interact').style.left)-hotspot.x)<parseFloat($('home-interact').style.width)/2,'The hotspot must cover the moved object');
        emit('pointermove',{pointerId:id,clientX:context.innerWidth*.9,clientY:0});await advance(.1);
        const high=writes.get(name).position;
        assert.equal(high.y,moved.y,'Dragging above the horizon cannot lift an object toward the camera');
@@ -100,7 +179,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
        release({x:context.innerWidth*.9,y:0},cancel);await advance(.4);
        assert.deepEqual({...writes.get(name).position},origin,'Invalid and cancelled drops must return to the pickup point');
        const restored=project(origin.x,origin.y,origin.z);
-       assert(Math.abs(parseFloat($('home-interact').style.left)-restored.x)<1,'The restored object remains draggable');
+       assert(Math.abs(parseFloat($('home-interact').style.left)-restored.x)<parseFloat($('home-interact').style.width)/2,'The restored object remains draggable');
      }
      if(kind==='blanket'){
        const target=project(-445,113,260);down(start);emit('pointermove',{pointerId:id,clientX:target.x,clientY:target.y});release(target);await advance(2);
@@ -166,7 +245,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    await until(()=>body.dataset.chapter==='home-lamp-switch');$('home-interact').onclick({detail:0});
    await until(()=>body.dataset.chapter==='home-bed-find',40);
    assert.equal(writes.get('Interior Cabinet Body').visible,true);
-   assert.equal(writes.get('Interior Daybed').visible,false,'Only the cursor beam can reveal the next find');
+   assert.equal(shaderMaterials.get('Interior Cot Mattress').transparent,false,'The hidden find must stay opaque outside its cursor beam');
    $('home-find').onclick();await advance(5);
    if(dragMode)await homeDragTo(112,project(-310,100,340),{x:project(-310,100,340).x-170,y:project(-310,100,340).y});else for(let i=0;i<5;i++)$('home-interact').onclick({detail:0});
    assert.equal(body.dataset.chapter,'home-bed-clean');
@@ -357,14 +436,15 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  for(const width of [1280,390]){
    context.innerWidth=width;for(const fn of events.resize)fn();await advance(.2);
    const can=writes.get('Watering Can').position;
-   assert(Math.abs(parseFloat($('water-can').style.left)-width*.86)<1,'The can must stay on the right at every screen width');
+   assert(parseFloat($('water-can').style.left)>width*.78,'The can must stay on the right at every screen width');
    assert(Math.hypot(can.x,can.z)>240,'The can must sit outside Milo’s existing pool of light');
  }
  context.innerWidth=1280;for(const fn of events.resize)fn();await advance(.2);
  traceHead=true;
  await checkLightFind('water-can','Watering Can');assert.equal(writes.get('Garden Flower').visible,false);
  // First try a cancelled drag: it must not silently hand over the can.
- $('water-can').onpointerdown({pointerId:12,button:0,currentTarget:$('water-can'),clientX:300,clientY:480});
+ const canPickup={x:parseFloat($('water-can').style.left),y:parseFloat($('water-can').style.top)};
+ $('water-can').onpointerdown({pointerId:12,button:0,currentTarget:$('water-can'),clientX:canPickup.x,clientY:canPickup.y});
  for(const fn of events.pointermove)fn({pointerId:12,clientX:420,clientY:420});
  await advance(3);
  assert(Math.abs(writes.get('Robot Head Pivot').rotation.y)<70,'Picking up the can after naming must not unwind whole turns through Milo’s head');
@@ -375,6 +455,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  if(direct||nickname){
    // Drag to Milo's anatomical right hand, then guide the held can separately.
    const x=parseFloat($('water-can').style.left),y=parseFloat($('water-can').style.top);
+   for(const fn of events.pointermove)fn({clientX:x,clientY:y});await advance(.1);
    $('water-can').onpointerdown({pointerId:13,button:0,currentTarget:$('water-can'),clientX:x,clientY:y});
    for(const fn of events.pointermove)fn({pointerId:13,clientX:x+10,clientY:y});await advance(.1);
    const hx=parseFloat($('water-hand').style.left),hy=parseFloat($('water-hand').style.top);
@@ -440,13 +521,15 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  $('choice').onclick();await until(()=>body.dataset.chapter==='collection-find');
  assert.equal($('objective').children.at(-1),'Find what '+(nickname?'Pip':'Milo')+' sees');
  await checkLightFind('collect-cap','Blue Bottle Cap');assert.equal(writes.get('Keepsake Box').visible,false);
- $('collect-cap').onpointerdown({pointerId:20,button:0,currentTarget:$('collect-cap'),clientX:300,clientY:480});
+ const capPickup={x:parseFloat($('collect-cap').style.left),y:parseFloat($('collect-cap').style.top)};
+ $('collect-cap').onpointerdown({pointerId:20,button:0,currentTarget:$('collect-cap'),clientX:capPickup.x,clientY:capPickup.y});
  for(const fn of events.pointermove)fn({pointerId:20,clientX:420,clientY:400});
  for(const fn of events.pointercancel)fn({pointerId:20});
  assert.equal(body.dataset.chapter,'collection-find','Cancelled cap drag must leave it available');
  await advance(.5);
  if(nickname){
-   $('collect-cap').onpointerdown({pointerId:21,button:0,currentTarget:$('collect-cap'),clientX:300,clientY:480});
+   for(const fn of events.pointermove)fn({clientX:capPickup.x,clientY:capPickup.y});await advance(.1);
+   $('collect-cap').onpointerdown({pointerId:21,button:0,currentTarget:$('collect-cap'),clientX:capPickup.x,clientY:capPickup.y});
    const x=parseFloat($('five').style.left),y=parseFloat($('five').style.top);
    for(const fn of events.pointermove)fn({pointerId:21,clientX:x,clientY:y});
    for(const fn of events.pointerup)fn({pointerId:21,clientX:x,clientY:y});

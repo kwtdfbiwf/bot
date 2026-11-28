@@ -25,8 +25,8 @@ async function beginCollection(){
  objective('Find what '+chosenName+' sees');
  speak('Something over there.');
 }
-function carryKeepsake(){
- if(chapter!=='collection-find')return;enter('collection-carry');
+function carryKeepsake(e){
+ if(chapter!=='collection-find'||!canDiscover('cap',e))return;enter('collection-carry');
  restoreFoundObject(blueCap,[capEnamel]);$('collect-hand').hidden=false;
  objective('Bring it to his hand');
 }
@@ -49,8 +49,8 @@ function keepKeepsake(){
  revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));objective('Find somewhere to keep it safe');
  speak('I’d like to keep this one.');
 }
-function carryKeepsakeBox(){
- if(chapter!=='collection-box-find')return;
+function carryKeepsakeBox(e){
+ if(chapter!=='collection-box-find'||!canDiscover('box',e))return;
  restoreFoundObject(keepsakeBox,boxMeshes);enter('collection-box-carry');$('collect-place').hidden=false;
  objective('Put his box beside the garden');
 }
@@ -79,20 +79,21 @@ function storeCapInBox(){
    speak('One thing.',()=>speak('I’d like to find another.',()=>{collectionSettled=true;$('collect-cap').hidden=false;$('pet').hidden=false;$('choice').hidden=true;after(4,()=>{$('dialogue').hidden=true;offerShelf();});}));
  });
 }
-$('collect-cap').onclick=()=>{
+$('collect-cap').onclick=e=>{
  if(chapterTime<collectionClickAfter)return;
- if(chapter==='collection-find')carryKeepsake();
+ if(chapter==='collection-find')carryKeepsake(e);
  else if(chapter==='collection-offer')takeCapFromMilo();
  else if(collectionSettled&&capInBox&&['collection-end','shelf-home'].includes(chapter))speakReaction('The blue one. My first one.');
 };
-$('collect-cap').onfocus=()=>{if(chapter==='collection-find'){revealFocus='cap';revealFoundObject('cap',blueCap,[capEnamel],screenPoint(capAt.x,capAt.y,capAt.z));}};
-$('collect-box').onfocus=()=>{if(chapter==='collection-box-find'){revealFocus='box';revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));}};
+$('collect-cap').onfocus=()=>{if(chapter==='collection-find'&&keyboardFocus()){revealFocus='cap';revealFoundObject('cap',blueCap,[capEnamel],screenPoint(capAt.x,capAt.y,capAt.z));}};
+$('collect-box').onfocus=()=>{if(chapter==='collection-box-find'&&keyboardFocus()){revealFocus='box';revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));}};
 $('collect-hand').onclick=giveKeepsake;
-$('collect-box').onclick=()=>{if(chapter==='home-quiet'){homeComment('I like knowing where it is.');return;}if(chapterTime>=collectionClickAfter)carryKeepsakeBox();};
+$('collect-box').onclick=e=>{if(chapter==='home-quiet'){homeComment('I like knowing where it is.');return;}if(chapterTime>=collectionClickAfter)carryKeepsakeBox(e);};
 $('collect-place').onclick=()=>{if(chapter==='collection-put-carry')storeCapInBox();else placeKeepsakeBox();};
 function startCollectionDrag(e,kind){
  const available=kind==='cap'?['collection-find','collection-carry','collection-offer','collection-put-carry']:['collection-box-find','collection-box-carry'];
  if(e.button>0||!available.includes(chapter))return;
+ if(chapter==='collection-find'&&!canDiscover('cap',e)||chapter==='collection-box-find'&&!canDiscover('box',e))return;
  collectionDrag={kind,toBox:kind==='cap'&&['collection-offer','collection-put-carry'].includes(chapter),id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,el:e.currentTarget};e.currentTarget.setPointerCapture?.(e.pointerId);
 }
 $('collect-cap').onpointerdown=e=>startCollectionDrag(e,'cap');
@@ -161,8 +162,8 @@ function collectionTick(){
  update(keepsakeBox.id,{position:boxAt});
  const open=chapter==='collection-reflex'?pulse(elapsed,0,.5,1.2,2.2):0;
  update(collectionLid.id,{rotation:{x:open?-95*open:0}});
- place($('collect-cap'),screenPoint(capAt.x,capAt.y,capAt.z));
+ objectHit($('collect-cap'),capAt,{x:12,y:5,z:12},0,chapter==='collection-find'?'cap':'');
  place($('collect-hand'),handScreen(lastPose,'right'));
- place($('collect-box'),screenPoint(boxAt.x,boxAt.y+14,boxAt.z));
+ objectHit($('collect-box'),{x:boxAt.x,y:boxAt.y+12,z:boxAt.z},{x:34,y:14,z:24},0,chapter==='collection-box-find'?'box':'');
  place($('collect-place'),screenPoint(-135,4,80));
 }

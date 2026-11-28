@@ -105,6 +105,7 @@ body[data-chapter^=home-] #dialogue{top:max(11vh,70px);bottom:auto}
 body[data-home-dragging=true]{user-select:none;-webkit-user-select:none;cursor:grabbing}
 @media(max-width:600px){#home-choices{gap:8px}#home-choices button{padding:11px 12px;font-size:10px}}
 
+#resume{position:fixed;z-index:10;left:50%;top:51%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:14px}#resume button{min-height:48px;padding:14px 28px;background:#000;border:1px solid #c9c5b57a;border-radius:2px;color:var(--ink);font:13px var(--font)}#start-again{border-color:transparent!important;color:#999892!important;font-size:11px!important}
 </style></head><body data-phase="boot">
 <div id="air" aria-hidden="true"></div><div id="hanging-light" aria-hidden="false" hidden>
 <button id="switch" type="button" aria-label="Pull the hanging light cord" aria-pressed="false" hidden><span></span></button>
@@ -137,6 +138,7 @@ body[data-home-dragging=true]{user-select:none;-webkit-user-select:none;cursor:g
 <button id="home-blanket" class="home-hit" type="button" aria-label="Arrange the blanket" hidden></button>
 <button id="home-place" class="home-hit" type="button" aria-label="Put it here" hidden></button>
 <div id="home-choices" hidden><button id="home-a" type="button"></button><button id="home-b" type="button"></button></div>
+<div id="resume" hidden><button id="continue-story" type="button">Continue</button><button id="start-again" type="button">Start again</button></div>
 <form id="name-form" hidden><label for="visitor-name">Oh… who are you?</label><div class="name-row"><input id="visitor-name" name="name" placeholder="Your name" autocomplete="given-name" maxlength="32" required aria-label="Your name"><button type="submit">Say hello</button></div></form>
 <p id="objective" role="status" hidden><span>OBJECTIVE</span>Turn on the light</p><p id="dialogue" role="status" aria-live="polite" hidden></p><div id="error" role="alert" hidden><p>I’m having a little trouble waking up.</p><button type="button" id="retry">Try again</button></div>
 <section id="preview-menu" aria-labelledby="preview-title" hidden>
@@ -162,7 +164,59 @@ body[data-home-dragging=true]{user-select:none;-webkit-user-select:none;cursor:g
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,coarse=matchMedia('(pointer: coarse)').matches;
-$('retry').onclick=()=>location.reload();
+// One pauseable clock owns dialogue, delays and animation.
+let pausedAt=document.hidden?performance.now():null,pausedDuration=0,storyTimerId=0;
+const storyTimers=new Map();
+function storyNow(){return (pausedAt??performance.now())-pausedDuration;}
+function setStoryTimeout(fn,delay=0){const id=++storyTimerId;storyTimers.set(id,{at:storyNow()+delay,fn});return id;}
+function clearStoryTimeout(id){storyTimers.delete(id);}
+function runStoryTimers(){
+ if(document.hidden)return;
+ const now=storyNow(),due=[...storyTimers].filter(([,timer])=>timer.at<=now);
+ for(const [id,timer] of due)if(storyTimers.delete(id))timer.fn();
+}
+function syncVisibility(){
+ if(document.hidden){if(pausedAt===null)pausedAt=performance.now();}
+ else if(pausedAt!==null){pausedDuration+=performance.now()-pausedAt;pausedAt=null;}
+}
+document.addEventListener('visibilitychange',syncVisibility);
+let inputMode='keyboard',revealFocus='';
+window.addEventListener('pointerdown',()=>{inputMode='pointer';revealFocus='';});
+window.addEventListener('keydown',e=>{if(!['Shift','Control','Meta','Alt'].includes(e.key))inputMode='keyboard';});
+const keyboardFocus=()=>inputMode==='keyboard';
+const findRegions=new Map();
+function fitHit(el,points,padding=8){
+ const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+ const left=Math.min(...xs)-padding,right=Math.max(...xs)+padding,top=Math.min(...ys)-padding,bottom=Math.max(...ys)+padding;
+ const width=Math.max(48,right-left),height=Math.max(48,bottom-top),x=(left+right)/2,y=(top+bottom)/2;
+ place(el,{x,y});el.style.width=width+'px';el.style.height=height+'px';
+ return {left:x-width/2,right:x+width/2,top:y-height/2,bottom:y+height/2};
+}
+function objectHit(el,center,half,rotation=0,key=''){
+ const points=[];
+ for(const x of [-half.x,half.x])for(const y of [-half.y,half.y])for(const z of [-half.z,half.z]){
+   const q=rotateVector({x,y,z},0,rotation,0);points.push(screenPoint(center.x+q.x,center.y+q.y,center.z+q.z));
+ }
+ const bounds=fitHit(el,points);if(key)findRegions.set(key,{...findRegions.get(key),bounds});return bounds;
+}
+function regionDistance(key,x,y,point){
+ const state=findRegions.get(key),b=state?.bounds;
+ if(state?.segments)return Math.min(...state.segments.slice(1).map((p,i)=>distanceToStroke({x,y},state.segments[i],p)));
+ return b?Math.hypot(Math.max(b.left-x,0,x-b.right),Math.max(b.top-y,0,y-b.bottom)):Math.hypot(x-point.x,y-point.y);
+}
+function canDiscover(key,e){
+ // Native keyboard / assistive activation also illuminates the object.
+ if(!e||(e.detail===0&&e.pointerId===undefined))return true;
+ const state=findRegions.get(key);if(!state?.revealed)return false;
+ const x=e.clientX??pointerX,y=e.clientY??pointerY,b=state.bounds;
+ if(state.segments)return regionDistance(key,x,y,state.point)<24;
+ return b?x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom:Math.hypot(x-state.point.x,y-state.point.y)<40;
+}
+function notifyHost(type,value){try{window.top?.postMessage({source:'milo-story',type,value},'*');}catch{}}
+let progressMuted=false,restoringProgress=false;
+
+const setTimeout=setStoryTimeout,clearTimeout=clearStoryTimeout;
+$('retry').onclick=()=>{if(window.top&&window.top!==window)notifyHost('retry');else location.reload();};
 await spline.ready;
 const names=['Robot','Robot Body Pivot','Robot Head Pivot','Robot Arm Pivot -1','Robot Arm Pivot 1','Robot Elbow Pivot 1','Head Eye Left','Head Eye Right','Robot Leg Pivot -1','Robot Leg Pivot 1','Arm 1 Finger 0','Arm 1 Finger 1','Arm 1 Finger 2'];
 const parts={};for(const name of names){const o=await spline.findObjectByName(name);if(!o)throw new Error('Missing '+name);parts[name]=o;}
@@ -183,19 +237,19 @@ function update(id,props){
  const patch=changed(props,previous);
  return Object.keys(patch).length?spline.updateObject(id,patch):Promise.resolve();
 }
-let phase='boot',began=performance.now(),clock=began,visitor='',typing=0,speechTyping=false,speechUntil=0,speechPending=false,active=true;
+let phase='boot',began=storyNow(),clock=began,visitor='',typing=0,speechTyping=false,speechUntil=0,speechPending=false,active=true;
 const write=(name,props)=>update(parts[name].id,props);
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>.5-Math.cos(Math.PI*clamp(x))/2,pulse=(u,a,b,c,d)=>ease((u-a)/(b-a))*(1-ease((u-c)/(d-c)));
-function setPhase(next){phase=next;document.body.dataset.phase=next;began=performance.now();}
-function wakeButton(){if(!['boot','appear'].includes(phase))return;const b=$('wake');b.hidden=false;b.disabled=false;requestAnimationFrame(()=>b.classList.add('ready'));}
+function setPhase(next){phase=next;document.body.dataset.phase=next;began=storyNow();}
+function wakeButton(){if(!['boot','appear'].includes(phase)||showResume())return;const b=$('wake');b.hidden=false;b.disabled=false;requestAnimationFrame(()=>b.classList.add('ready'));}
 function hideWake(){$('wake').classList.remove('ready');$('wake').disabled=true;$('wake').hidden=true;}
 function speak(text,done){
  clearTimeout(typing);speechPending=!!done;$('dialogue').hidden=false;$('dialogue').textContent='';
  const talking=text!=='...';speechTyping=talking;speechUntil=0;let n=0;
  function next(){
-   n+=1;$('dialogue').textContent=text.slice(0,n);
+   n=reduced?text.length:n+1;$('dialogue').textContent=text.slice(0,n);
    if(n<text.length)typing=setTimeout(next,reduced?0:34);
-   else{speechTyping=false;speechUntil=talking?performance.now()+Math.max(1400,text.length*25):0;if(done)typing=setTimeout(()=>{speechPending=false;done();},1100);}
+   else{speechTyping=false;speechUntil=talking?storyNow()+Math.max(1400,text.length*25):0;if(done)typing=setTimeout(()=>{speechPending=false;done();},1100);}
  }
  next();
 }
@@ -321,7 +375,7 @@ let growth=0,lightPinned=false,plant=null,leafLeft=null,leafRight=null,newLeaf=n
 let pointerNearPlant=false,petCount=0,plantReady=false,chapterFailed=false,seatedAt=0;
 const tasks=[];
 const after=(seconds,fn)=>tasks.push({at:chapterTime+seconds,fn});
-const enter=next=>{chapter=next;chapterAt=chapterTime;document.body.dataset.chapter=next;};
+const enter=next=>{chapter=next;chapterAt=chapterTime;document.body.dataset.chapter=next;saveProgress(next);};
 function objective(text){$('objective').hidden=!text;$('objective').replaceChildren();if(text){const s=document.createElement('span');s.textContent='OBJECTIVE';$('objective').append(s,document.createTextNode(text));}}
 function choice(text,fn){const b=$('choice');b.textContent=text;b.hidden=false;b.onclick=()=>{b.hidden=true;fn();};}
 // Project world positions through the existing portrait camera. UI follows the
@@ -357,11 +411,11 @@ function positionSeed(x,y,carrying=false){
  update(seedModel.id,{position:{x:200+depth*r.x,y:420+depth*r.y,z:1100+depth*r.z},scale:{x:size,y:size,z:size}});
 }
 function seedBrightness(amount){if(seedShell)update(seedShell.id,{material:{alpha:amount*100}});}
-let revealFocus='';
 window.addEventListener('pointermove',()=>{revealFocus='';});
 function revealFoundObject(key,root,meshes,point){
  if(!root)return 0;
- const distance=Math.hypot(pointerX-point.x,pointerY-point.y),focused=revealFocus===key;
+ const distance=regionDistance(key,pointerX,pointerY,point),focused=revealFocus===key;
+ findRegions.set(key,{...findRegions.get(key),point,revealed:focused||distance<95});
  if(driveSearchLight(root,point,focused)){
    // Cull only well beyond the beam plus the object's footprint. The shader
    // is already completely black here, so this never exposes a silhouette.
@@ -427,15 +481,15 @@ function lookAround(){
    $('seed').hidden=false;$('seed').style.opacity='0';placeSeed();revealSeed();
  }));
 }
-function pickSeed(){
- if(chapter!=='finding')return;
+function pickSeed(e){
+ if(chapter!=='finding'||!canDiscover('seed',e))return;
  enter('carrying');document.body.dataset.carrying='true';$('seed').setAttribute('aria-label','Seed collected');$('seed').tabIndex=-1;
  place($('seed'),{x:pointerX+14,y:pointerY-12});restoreFoundObject(seedModel,[seedShell]);placeSeed();
  objective('Plant the seed');$('soil').hidden=false;layoutChapter();
  speak('A seed? What does it do?');
 }
 $('seed').onclick=pickSeed;
-$('seed').onfocus=()=>{if(chapter==='finding'){revealFocus='seed';revealSeed();}};
+$('seed').onfocus=()=>{if(chapter==='finding'&&keyboardFocus()){revealFocus='seed';revealSeed();}};
 async function plantSeed(){
  if(chapter!=='carrying')return;
  enter('planting');if(seedModel)update(seedModel.id,{visible:false});$('seed').hidden=true;document.body.dataset.carrying='false';$('soil').disabled=true;objective('');
@@ -471,7 +525,7 @@ function restTogether(){
  })));
 }
 function chapterPointer(x,y){
- const now=performance.now(),distance=Math.hypot(x-pointerX,y-pointerY),speed=distance/Math.max(16,now-lastPointerAt);
+ const now=storyNow(),distance=Math.hypot(x-pointerX,y-pointerY),speed=distance/Math.max(16,now-lastPointerAt);
  pointerX=x;pointerY=y;lastPointerAt=now;
  const hand=$('five').getBoundingClientRect(),atHand=Math.hypot(x-hand.left-hand.width/2,y-hand.top-hand.height/2)<65;
  if(chapter==='play'&&!armDrag&&!turnDrag&&!atHand&&speed>2.2&&distance>100&&chapterTime-chapterAt>3)react('startle');
@@ -552,7 +606,7 @@ let standAt=-100,happyAt=-100,nameConfirmed=false;
 let moth=null,mothLeft=null,mothRight=null,mothOffered=false,mothWarmth=0,mothPinned=false,mothAt={x:145,y:68,z:86},mothFlightFrom=null;
 let mothReady=false,twoReady=false,mothOfferAt=0;
 try{chosenName=localStorage.getItem('milo-chosen-name')||'Milo';}catch{}
-const freeArms=()=>['play','end','named-play','garden-end','shelf-home'].includes(chapter)||(chapter==='collection-end'&&collectionSettled);
+const freeArms=()=>((chapter==='home-quiet'||(homeStates()&&!homeMove&&!homeFind&&['home-rug-choice','home-rug-settle','home-blanket','home-blanket-settle'].includes(chapter)))&&!homeDrag)||['play','end','named-play','garden-end','shelf-home'].includes(chapter)||(chapter==='collection-end'&&collectionSettled);
 const namingStates=()=>['name-intro','name-search','name-found','nickname','name-happy','named-play','water-intro','water-find','water-carry','water-aim','water-bloom','water-done','moth-arrival','moth-coax','moth-landed','moth-stay','moth-return','garden-end'].includes(chapter)||chapter.startsWith('collection-')||shelfStates();
 const bounded=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 function withHomeActor(p){const a=homeStates()?homeActor:{x:0,y:0,z:0};return{x:p.x+a.x,y:p.y+a.y,z:p.z+a.z};}
@@ -572,9 +626,7 @@ function refreshArmTargets(p){
  for(const side of ['left','right']){
    const el=$('arm-'+side);el.hidden=!freeArms();
    const h=handScreen(p,side),s=bodyScreen(side==='left'?-66:66,204+p.bodyY,0);
-   place(el,{x:s.x+(h.x-s.x)*.7,y:s.y+(h.y-s.y)*.7});
-   el.style.width=Math.max(44,Math.abs(h.x-s.x)*.55+32)+'px';
-   el.style.height=Math.max(64,Math.abs(h.y-s.y)*.65+25)+'px';
+   fitHit(el,[s,h],16);
  }
  if(freeArms()){
    const down=chapter==='end'?82:0;
@@ -756,12 +808,12 @@ async function startWatering(){
    objective('Give the watering can to '+chosenName);
  }));
 }
-function carryCan(){
- if(!['water-find','water-carry'].includes(chapter))return;
+function carryCan(e){
+ if(!['water-find','water-carry'].includes(chapter)||(chapter==='water-find'&&!canDiscover('can',e)))return;
  restoreFoundObject(wateringCan,canMeshes);canCarry=true;enter('water-carry');$('water-hand').hidden=false;objective('Give the watering can to '+chosenName);
 }
 function revealWateringCan(){revealFoundObject('can',wateringCan,canMeshes,screenPoint(canAt.x+10,canAt.y,canAt.z));}
-$('water-can').onfocus=()=>{if(chapter==='water-find'){revealFocus='can';revealWateringCan();}};
+$('water-can').onfocus=()=>{if(chapter==='water-find'&&keyboardFocus()){revealFocus='can';revealWateringCan();}};
 function giveCan(){
  if(!['water-find','water-carry'].includes(chapter)||!lastPose)return;
  restoreFoundObject(wateringCan,canMeshes);
@@ -774,11 +826,12 @@ function giveCan(){
 $('water-hand').onclick=giveCan;
 $('water-can').onpointerdown=e=>{
  if(e.button>0||!['water-find','water-carry','water-aim'].includes(chapter))return;
+ if(chapter==='water-find'&&!canDiscover('can',e))return;
  canDrag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:waterTarget,moved:false,el:e.currentTarget};e.currentTarget.setPointerCapture?.(e.pointerId);
 };
-$('water-can').onclick=()=>{
+$('water-can').onclick=e=>{
  if(canDrag?.moved||chapterTime<suppressCanClickUntil)return;
- if(chapter==='water-find')carryCan();
+ if(chapter==='water-find')carryCan(e);
 };
 let suppressCanClickUntil=-1;
 $('water-can').onkeydown=e=>{
@@ -845,7 +898,7 @@ function wateringTick(dt){
    const tilted=ready?-35:0;
    const facing=180*(1-waterProgress(waterAngle));
    update(wateringCan.id,{position:canAt,rotation:{x:0,y:facing,z:tilted}});
-   place($('water-can'),screenPoint(canAt.x+10,canAt.y,canAt.z));
+   objectHit($('water-can'),{x:canAt.x+8,y:canAt.y+8,z:canAt.z},{x:45,y:30,z:23},facing,chapter==='water-find'?'can':'');
    place($('water-hand'),handScreen(lastPose,wateringSide));
    const local=rotateVector({x:48,y:17,z:0},0,facing,tilted);
    const nozzle={x:canAt.x+local.x,y:canAt.y+local.y,z:canAt.z+local.z};
@@ -952,6 +1005,7 @@ function chapterTwoPose(p){
    const offer=chapter==='moth-return'?1-ease((chapterTime-chapterAt)/3):ease((chapterTime-mothOfferAt)/1.2);
    p.rightZ=55*offer;p.elbowZ=75*offer;p.rightX=0;p.elbowY=0;p.headY=10*offer;p.headX=6*offer;
  }
+ p=wateringPose(p);p=collectionPose(p);p=shelfPose(p);p=homePose(p);
  for(const side of ['left','right']){
    const a=arms[side],held=armDrag?.side===side&&armDrag.moved;
    const weight=held?1:1-ease((chapterTime-a.releaseAt)/1.15);
@@ -960,7 +1014,7 @@ function chapterTwoPose(p){
      if(side==='right'){p.elbowZ*=1-weight;p.elbowY*=1-weight;}
    }
  }
- p=wateringPose(p);p=collectionPose(p);p=shelfPose(p);p=homePose(p);
+
  lastPose={...p};refreshArmTargets(p);return p;
 }
 
@@ -991,8 +1045,8 @@ async function beginCollection(){
  objective('Find what '+chosenName+' sees');
  speak('Something over there.');
 }
-function carryKeepsake(){
- if(chapter!=='collection-find')return;enter('collection-carry');
+function carryKeepsake(e){
+ if(chapter!=='collection-find'||!canDiscover('cap',e))return;enter('collection-carry');
  restoreFoundObject(blueCap,[capEnamel]);$('collect-hand').hidden=false;
  objective('Bring it to his hand');
 }
@@ -1015,8 +1069,8 @@ function keepKeepsake(){
  revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));objective('Find somewhere to keep it safe');
  speak('I’d like to keep this one.');
 }
-function carryKeepsakeBox(){
- if(chapter!=='collection-box-find')return;
+function carryKeepsakeBox(e){
+ if(chapter!=='collection-box-find'||!canDiscover('box',e))return;
  restoreFoundObject(keepsakeBox,boxMeshes);enter('collection-box-carry');$('collect-place').hidden=false;
  objective('Put his box beside the garden');
 }
@@ -1045,20 +1099,21 @@ function storeCapInBox(){
    speak('One thing.',()=>speak('I’d like to find another.',()=>{collectionSettled=true;$('collect-cap').hidden=false;$('pet').hidden=false;$('choice').hidden=true;after(4,()=>{$('dialogue').hidden=true;offerShelf();});}));
  });
 }
-$('collect-cap').onclick=()=>{
+$('collect-cap').onclick=e=>{
  if(chapterTime<collectionClickAfter)return;
- if(chapter==='collection-find')carryKeepsake();
+ if(chapter==='collection-find')carryKeepsake(e);
  else if(chapter==='collection-offer')takeCapFromMilo();
  else if(collectionSettled&&capInBox&&['collection-end','shelf-home'].includes(chapter))speakReaction('The blue one. My first one.');
 };
-$('collect-cap').onfocus=()=>{if(chapter==='collection-find'){revealFocus='cap';revealFoundObject('cap',blueCap,[capEnamel],screenPoint(capAt.x,capAt.y,capAt.z));}};
-$('collect-box').onfocus=()=>{if(chapter==='collection-box-find'){revealFocus='box';revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));}};
+$('collect-cap').onfocus=()=>{if(chapter==='collection-find'&&keyboardFocus()){revealFocus='cap';revealFoundObject('cap',blueCap,[capEnamel],screenPoint(capAt.x,capAt.y,capAt.z));}};
+$('collect-box').onfocus=()=>{if(chapter==='collection-box-find'&&keyboardFocus()){revealFocus='box';revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));}};
 $('collect-hand').onclick=giveKeepsake;
-$('collect-box').onclick=()=>{if(chapter==='home-quiet'){homeComment('I like knowing where it is.');return;}if(chapterTime>=collectionClickAfter)carryKeepsakeBox();};
+$('collect-box').onclick=e=>{if(chapter==='home-quiet'){homeComment('I like knowing where it is.');return;}if(chapterTime>=collectionClickAfter)carryKeepsakeBox(e);};
 $('collect-place').onclick=()=>{if(chapter==='collection-put-carry')storeCapInBox();else placeKeepsakeBox();};
 function startCollectionDrag(e,kind){
  const available=kind==='cap'?['collection-find','collection-carry','collection-offer','collection-put-carry']:['collection-box-find','collection-box-carry'];
  if(e.button>0||!available.includes(chapter))return;
+ if(chapter==='collection-find'&&!canDiscover('cap',e)||chapter==='collection-box-find'&&!canDiscover('box',e))return;
  collectionDrag={kind,toBox:kind==='cap'&&['collection-offer','collection-put-carry'].includes(chapter),id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,el:e.currentTarget};e.currentTarget.setPointerCapture?.(e.pointerId);
 }
 $('collect-cap').onpointerdown=e=>startCollectionDrag(e,'cap');
@@ -1127,9 +1182,9 @@ function collectionTick(){
  update(keepsakeBox.id,{position:boxAt});
  const open=chapter==='collection-reflex'?pulse(elapsed,0,.5,1.2,2.2):0;
  update(collectionLid.id,{rotation:{x:open?-95*open:0}});
- place($('collect-cap'),screenPoint(capAt.x,capAt.y,capAt.z));
+ objectHit($('collect-cap'),capAt,{x:12,y:5,z:12},0,chapter==='collection-find'?'cap':'');
  place($('collect-hand'),handScreen(lastPose,'right'));
- place($('collect-box'),screenPoint(boxAt.x,boxAt.y+14,boxAt.z));
+ objectHit($('collect-box'),{x:boxAt.x,y:boxAt.y+12,z:boxAt.z},{x:34,y:14,z:24},0,chapter==='collection-box-find'?'box':'');
  place($('collect-place'),screenPoint(-135,4,80));
 }
 
@@ -1278,9 +1333,9 @@ async function startShelf(){
  objective('Find what '+chosenName+' sees');speak('Something bigger, this time.');
  revealFoundObject('shelf',cozyShelf,shelfMeshes,shelfPoint(0,48,0));
 }
-$('shelf-find').onfocus=()=>{if(chapter==='shelf-find'){revealFocus='shelf';revealFoundObject('shelf',cozyShelf,shelfMeshes,shelfPoint(0,48,0));}};
-$('shelf-find').onclick=()=>{
- if(chapter!=='shelf-find')return;
+$('shelf-find').onfocus=()=>{if(chapter==='shelf-find'&&keyboardFocus()){revealFocus='shelf';revealFoundObject('shelf',cozyShelf,shelfMeshes,shelfPoint(0,48,0));}};
+$('shelf-find').onclick=e=>{
+ if(chapter!=='shelf-find'||!canDiscover('shelf',e))return;
  restoreFoundObject(cozyShelf,shelfMeshes);enter('shelf-arrive');
  $('shelf-find').hidden=true;$('spark').hidden=true;objective('');
  update(shelfDustRoot.id,{visible:true});
@@ -1301,7 +1356,7 @@ function clearShelfFeedback(){
  for(const puff of shelfDustPuffs)puff.animation?.cancel?.();
 }
 function puffShelfDust(x,y){
- if(performance.now()-shelfPuffAt<55)return;shelfPuffAt=performance.now();
+ if(storyNow()-shelfPuffAt<55)return;shelfPuffAt=storyNow();
  if(!shelfDustPuffs.length)for(let i=0;i<12;i++){
    const element=document.createElement('i');$('shelf-dust-puffs').append(element);shelfDustPuffs.push({element});
  }
@@ -1379,16 +1434,20 @@ function shelfPose(p){
  return p;
 }
 function shelfTick(dt){
- if(!shelfReady||!shelfStates())return;
+ if(!shelfReady)return;
+ if(!shelfStates()){if(homeStates()&&!$('shelf-book').hidden)layoutShelfBook();return;}
  layoutShelfSearch();
  if(chapter==='shelf-find')revealFoundObject('shelf',cozyShelf,shelfMeshes,shelfPoint(0,48,0));
  if(chapter==='shelf-home')place($('collect-cap'),screenPoint(capAt.x,capAt.y,capAt.z));
  update(cozyShelf.id,{position:shelfAt,rotation:{y:shelfYaw},scale:{x:shelfScale,y:shelfScale,z:shelfScale}});
  const top=shelfPoint(0,100,0),bottom=shelfPoint(0,0,0),left=shelfPoint(-58,48,0),right=shelfPoint(58,48,0);
- place($('shelf-find'),shelfPoint(0,48,0));
+ const bounds=fitHit($('shelf-find'),[top,bottom,left,right],12);findRegions.set('shelf',{...findRegions.get('shelf'),bounds});
  place($('shelf-clean'),{x:(left.x+right.x)/2,y:(top.y+bottom.y)/2});
  $('shelf-clean').style.width=Math.max(85,Math.abs(right.x-left.x)+28)+'px';$('shelf-clean').style.height=Math.max(110,Math.abs(bottom.y-top.y)+36)+'px';
- place($('shelf-book'),shelfPoint(-10,22,1));
+ layoutShelfBook();
+}
+function layoutShelfBook(){
+ const p=shelfPoint(-10,22,1);fitHit($('shelf-book'),[{x:p.x-23,y:p.y-12},{x:p.x+23,y:p.y+12}],4);
 }
 
 // Building a home. One clock and one pose owner; all placements are absolute.
@@ -1400,6 +1459,7 @@ let homeFloorRadius=null,homeWallLight=null,homeRadiusTarget=0,homeLampOn=false,
 let homeBoxPlaced=false,homeBlanketPlace='',homeSeatDust=[],homeLegs=[],homeAudio=null;
 let homeBulbFlight=0,homeMothFlight=0,homeLitCount=-1,homeKeyboardHold=false,homeMothGarden=false,homeBulbGlow=null,homeLampPool=null;
 let homeCushionAt={x:165,y:40,z:80},homeCushionFlight=null,homeBlanketAt={x:-210,y:17,z:-431},homeBlanketTween=null,homeReturn=null,homePlugAt={x:-280,y:185,z:-770};
+let homeMothTween=null,homeBlanketRotation=0,homeBlanketScale={x:1,y:1,z:1};
 let homePoint={x:0,y:0,z:0};
 const homeSeat={x:-335,y:0,z:155},homeShelfBox={x:-180,y:80,z:-25};
 const homeSeatDustPoints=[];
@@ -1538,7 +1598,7 @@ async function revealCompleteHome(){
  if(homeFloorRadius)homeFloorRadius.value=2500;if(homeBulbGlow)homeBulbGlow.value=1;if(homeWallLight)homeWallLight.value=1;if(homeLampPool)homeLampPool.value=1;const warmth=searchLights.get(homePacks.lamp.root.id)?.warmth;if(warmth)warmth.value=1;
 }
 async function resetHomeStory(){
- homeEpoch++;releaseHomeDrag({},true);homeReturn=null;homeSuppressUntil=0;homePlugAt={x:-280,y:185,z:-770};homeFind=null;homeDrag=null;homeMove=null;homeStage=0;homeSitTarget=homeSitting=0;homeActor={x:0,y:0,z:0};homeBoxPlaced=false;homeBlanketPlace='';homeLampOn=false;homeRadiusTarget=0;homeLightProgress=0;homeProgress=0;homeLampProgress=0;homeKeyboardHold=false;homeLitCount=-1;homeCushionFlight=null;homeBlanketTween=null;homeMothGarden=false;homeCushionAt={x:165,y:40,z:80};homeBlanketAt={x:-210,y:17,z:-431};
+ homeEpoch++;homeMothTween=null;homeBlanketRotation=0;homeBlanketScale={x:1,y:1,z:1};releaseHomeDrag({},true);homeReturn=null;homeSuppressUntil=0;homePlugAt={x:-280,y:185,z:-770};homeFind=null;homeDrag=null;homeMove=null;homeStage=0;homeSitTarget=homeSitting=0;homeActor={x:0,y:0,z:0};homeBoxPlaced=false;homeBlanketPlace='';homeLampOn=false;homeRadiusTarget=0;homeLightProgress=0;homeProgress=0;homeLampProgress=0;homeKeyboardHold=false;homeLitCount=-1;homeCushionFlight=null;homeBlanketTween=null;homeMothGarden=false;homeCushionAt={x:165,y:40,z:80};homeBlanketAt={x:-210,y:17,z:-431};
  for(const id of ['home-find','home-interact','home-place','home-choices','home-blanket'])$(id).hidden=true;
  document.body.dataset.homeDragging='false';await homeBoot;
  for(const o of homeObjects)update(o.id,{visible:false});
@@ -1567,7 +1627,7 @@ function resizeHomeView(){
 window.addEventListener('resize',resizeHomeView);
 function homeStep(stage){
  finishHomeReturn();
- if(homeDrag){try{homeDrag.el.releasePointerCapture?.(homeDrag.id);}catch{}homeSuppressUntil=performance.now()+300;}
+ if(homeDrag){try{homeDrag.el.releasePointerCapture?.(homeDrag.id);}catch{}homeSuppressUntil=storyNow()+300;}
  enter(stage);resizeHomeView();homeProgress=0;homeFind=null;$('home-find').hidden=true;$('home-interact').hidden=true;$('home-place').hidden=true;$('home-choices').hidden=true;$('home-blanket').hidden=true;clearShelfFeedback();$('home-interact').disabled=false;
  homeDrag=null;document.body.dataset.homeDragging='false';$('collect-cap').hidden=true;$('shelf-book').hidden=true;$('choice').hidden=true;$('pet').hidden=true;$('five').hidden=true;
 }
@@ -1580,9 +1640,10 @@ function walkHome(points,done){
 async function findHomeThing(key,point,stage,text,objectiveText){
  const token=homeEpoch;await activateHome();if(token!==homeEpoch)return;
  homeStep(stage);const pack=homePacks[key];await homePack(key,true,true);if(token!==homeEpoch)return;
- homeFind={key,point,pack};revealFoundObject('home-'+key,pack.root,pack.meshes,screenPoint(point.x,point.y,point.z));$('home-find').hidden=false;$('home-find').setAttribute('aria-label',objectiveText);$('spark').hidden=false;objective(objectiveText);if(text)homeSay(text);
+ homeFind={key,point,pack};revealFoundObject('home-'+key,pack.root,pack.meshes,screenPoint(point.x,point.y,point.z));$('home-find').hidden=false;$('home-find').setAttribute('aria-label',objectiveText);$('spark').hidden=false;objective(objectiveText);hideWaiting();if(text)homeSay(text);
 }
-function homeTask(label,point){homePoint=point;$('home-interact').hidden=false;$('home-interact').setAttribute('aria-label',label);objective(label);}
+function hideWaiting(){if($('dialogue').textContent==='...'){$('dialogue').hidden=true;$('dialogue').textContent='';}}
+function homeTask(label,point){hideWaiting();homePoint=point;$('home-interact').hidden=false;$('home-interact').setAttribute('aria-label',label);objective(label);}
 async function beginHomeStory(){
  const token=homeEpoch;await homeBoot;if(token!==homeEpoch)return;
  await activateHome();homeStep('home-box');homePack('thread',true);
@@ -1626,7 +1687,7 @@ function lampFixed(){
  homeStep('home-lamp-switch');homeAim(frontYaw);homeTask('Turn on the lamp',{x:-77,y:230,z:-500});homeSound('click');
 }
 async function lampOn(){
- homeStep('home-lamp-warm');objective('');await showHomeStage(2);homeSound('click');homeMothFlight=chapterTime;
+ homeStep('home-lamp-warm');objective('');await showHomeStage(2);homeSound('click');flyHomeMoth({x:-77,y:409,z:-560},2);
  homeSay('Now you can put your light down.',()=>walkHome([{x:20,y:0,z:-250},{x:0,y:0,z:0}],()=>{
    homeAim(frontYaw);homeStep('home-creak');homeSound('creak');
    homeSay('That wasn’t me.',()=>findHomeThing('bed',{x:-445,y:100,z:155},'home-bed-find',null,'Find where the sound came from'));
@@ -1675,21 +1736,20 @@ function blanketFound(){
  });
 }
 function placeBlanket(where){
- homeBlanketPlace=where;homeStep('home-blanket-settle');homeSound('cloth');objective('');
- const to=where==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};
- homeBlanketTween={from:{...homeBlanketAt},to,started:chapterTime,where,carrySlippers:homeStage<4};showHomeStage(4);
+ homeStep('home-blanket-settle');homeSound('cloth');objective('');
+ moveHomeBlanket(where,2,homeStage<4);showHomeStage(4);
  homeAfter(2.1,()=>homeSay('Should we leave it like this?',()=>homeChoices(['Yes, just like this',startHomeLights],['Try the other place',()=>placeBlanket(homeBlanketPlace==='lap'?'bed':'lap')])));
 }
 function startHomeLights(){
- homeStep('home-moth-up');objective('');homeMothFlight=chapterTime;
+ homeStep('home-moth-up');objective('');flyHomeMoth({x:-220,y:682,z:-581},3);
  homeAfter(2,()=>homeSay('What did you find?',()=>findHomeThing('connector',{x:-235,y:150,z:-770},'home-connector-find',null,'Follow the moth')));
 }
 function connectorFound(){
  restoreFoundObject(homePacks.connector.root,homePacks.connector.meshes);homeStep('home-stand');$('spark').hidden=true;objective('');
- if(homeBlanketPlace==='lap'){homeWrite('Home Folded Blanket',{position:{x:-445,y:113,z:260},rotation:{y:0},scale:{x:1.7,y:.22,z:1.7}});homeBlanketPlace='bed';}
- homeSitTarget=0;homeAfter(1.8,()=>walkHome([{x:-320,y:0,z:155},{x:-320,y:0,z:-700},{x:-180,y:0,z:-700}],()=>{
-   homeAim(180);homeStep('home-connect');homePack('plug',true);homeTask('Join the ends',{x:-280,y:185,z:-770});
- }));
+ const stand=()=>{homeSitTarget=0;homeAfter(1.8,()=>walkHome([{x:-320,y:0,z:155},{x:-320,y:0,z:-700},{x:-180,y:0,z:-700}],()=>{
+   homeAim(180);homeStep('home-connect');homePack('plug',true);homeTask('Join the ends',{...homePlugAt});
+ }));};
+ if(homeBlanketPlace==='lap')moveHomeBlanket('bed',1.1,false,stand);else stand();
 }
 function endsJoined(){
  homeStep('home-pull');homePack('plug',false);homePack('cord',true);homeSound('click');homeTask('Pull the cord',{x:-230,y:130,z:-770});
@@ -1709,12 +1769,12 @@ function homeLightsOn(){
 function homeComment(line){homeSay(line,()=>homeAfter(3,()=>{$('dialogue').hidden=true;}));}
 $('home-blanket').onclick=()=>{
  if(chapter!=='home-quiet')return;
- const where=homeBlanketPlace==='lap'?'bed':'lap';homeBlanketPlace=where;
- homeBlanketTween={from:{...homeBlanketAt},to:where==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260},started:chapterTime,where,carrySlippers:false};
+ moveHomeBlanket(homeBlanketPlace==='lap'?'bed':'lap');
  homeComment('Like that?');
 };
-$('home-find').onfocus=()=>{if(homeFind){revealFocus='home-'+homeFind.key;}};
-$('home-find').onclick=()=>{
+$('home-find').onfocus=()=>{if(homeFind&&keyboardFocus()){revealFocus='home-'+homeFind.key;}};
+$('home-find').onclick=e=>{
+ if(!homeFind||!canDiscover('home-'+homeFind.key,e))return;
  const actions={'home-rug-find':rollFound,'home-cable-find':cableFound,'home-lamp-find':lampFound,'home-bed-find':bedFound,'home-blanket-find':blanketFound,'home-connector-find':connectorFound};actions[chapter]?.();
 };
 function activateHomeTask(){
@@ -1728,8 +1788,8 @@ function activateHomeTask(){
    homeProgress=clamp(homeProgress+.22);if(chapter==='home-rug-unroll')startRugAuto();else if(homeProgress>=1)coverRemoved();
  }
 }
-$('home-interact').onclick=e=>{if((e?.detail||0)>0&&performance.now()<homeSuppressUntil)return;activateHomeTask();};
-$('home-place').onclick=()=>{if(chapter==='home-quiet'){homeMothGarden=true;homeMothFlight=chapterTime;homeComment('It seems happy here.');}else activateHomeTask();};
+$('home-interact').onclick=e=>{if((e?.detail||0)>0&&storyNow()<homeSuppressUntil)return;activateHomeTask();};
+$('home-place').onclick=()=>{if(chapter==='home-quiet'){homeMothGarden=true;flyHomeMoth({x:145,y:68,z:86},3);homeComment('It seems happy here.');}else activateHomeTask();};
 $('home-interact').onkeydown=e=>{
  if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();activateHomeTask();}
 };
@@ -1739,7 +1799,7 @@ $('home-interact').onpointerdown=e=>{
  if(['home-lamp-switch','home-quiet'].includes(chapter)){homeSuppressUntil=0;return;}
  if(!['home-box','home-rug-unroll','home-cover','home-bed-clean','home-cushion','home-blanket','home-connect','home-pull','home-lamp-hold'].includes(chapter))return;
  finishHomeReturn();
- e.currentTarget.setPointerCapture?.(e.pointerId);homeSuppressUntil=performance.now()+400;
+ e.currentTarget.setPointerCapture?.(e.pointerId);homeSuppressUntil=storyNow()+400;
  homeDrag={id:e.pointerId,kind:chapter,el:e.currentTarget,start:{x:e.clientX,y:e.clientY},last:{x:e.clientX,y:e.clientY},progress:homeProgress,boxFrom:{...boxAt},cushionFrom:{...homeCushionAt},blanketFrom:{...homeBlanketAt},plugFrom:{...homePlugAt}};
  document.body.dataset.homeDragging='true';if(chapter==='home-bed-clean')showShelfCloth(e.clientX,e.clientY);
 };
@@ -1782,7 +1842,7 @@ function returnHomeObject(drag){
 }
 function releaseHomeDrag(e={},cancel=false){
  const drag=homeDrag;if(!drag||(e.pointerId!==undefined&&e.pointerId!==drag.id))return;
- try{drag.el.releasePointerCapture?.(drag.id);}catch{}homeDrag=null;homeSuppressUntil=performance.now()+300;document.body.dataset.homeDragging='false';clearShelfFeedback();
+ try{drag.el.releasePointerCapture?.(drag.id);}catch{}homeDrag=null;homeSuppressUntil=storyNow()+300;document.body.dataset.homeDragging='false';clearShelfFeedback();
  if(cancel){returnHomeObject(drag);if(drag.kind==='home-pull')homeProgress=0;return;}
  const end=drag.last;
  if(drag.kind==='home-box'){
@@ -1824,7 +1884,7 @@ function homePose(p){
  else if(chapter==='home-moth-up'||chapter==='home-connector-find'||chapter==='home-lights'){p.headX=-24;p.headY=homeSitting?-50:0;}
  if(homeFind&&gazeActive){const face=bodyScreen(0,317+p.bodyY,75);p.headY=bounded((pointerX-face.x)/innerWidth*45,-25,25);p.headX=bounded((pointerY-face.y)/innerHeight*40,-24,24);}
  if(chapter==='home-quiet'&&!reduced)p.headZ=Math.sin(chapterTime*.5)*1.2;
- if(!speechTyping&&performance.now()>speechUntil)return p;
+ if(!speechTyping&&storyNow()>speechUntil)return p;
  if(!homeMove&&!['home-lamp-hold','home-connect','home-pull'].includes(chapter))p.headY=bounded(((frontYaw-yaw)%360+540)%360-180,-80,80);
  return p;
 }
@@ -1833,12 +1893,22 @@ function homeTick(dt){
  if(homeMove){
    const move=homeMove;move.elapsed+=dt;const a=move.points[move.segment],b=move.points[move.segment+1],g=ease(move.elapsed/move.duration);
    homeActor={x:a.x+(b.x-a.x)*g,y:0,z:a.z+(b.z-a.z)*g};homeAim(Math.atan2(b.x-a.x,b.z-a.z)*180/Math.PI);
-   if(g===1){move.segment++;move.elapsed=0;if(move.segment>=move.points.length-1){homeMove=null;$('home-interact').disabled=false;move.done?.();}else{const c=move.points[move.segment+1];move.duration=Math.max(.8,Math.hypot(c.x-b.x,c.z-b.z)/100);}}
+   if(g===1){move.segment++;move.elapsed=0;if(move.segment>=move.points.length-1){homeMove=null;$('home-interact').disabled=false;hideWaiting();move.done?.();}else{const c=move.points[move.segment+1];move.duration=Math.max(.8,Math.hypot(c.x-b.x,c.z-b.z)/100);}}
  }
  write('Robot',{position:homeActor});homeWrite('Home Actor Shadow',{visible:true,position:{x:homeActor.x,y:.35,z:homeActor.z+13},rotation:{x:-90,y:0,z:-yaw}});
  if(homeFloorRadius)homeFloorRadius.value+=(homeRadiusTarget-homeFloorRadius.value)*(1-Math.exp(-dt*1.8));
  homeRugAngle+=(homeRugTarget-homeRugAngle)*(1-Math.exp(-dt*5));if(Math.abs(homeRugAngle-homeRugTarget)<.001)homeRugAngle=homeRugTarget;
- if(homeFind){const f=homeFind;homeAim(Math.atan2(f.point.x-homeActor.x,f.point.z-homeActor.z)*180/Math.PI);if(f.key==='lamp')homeWrite('Interior Lamp Bulb',{visible:false});revealFoundObject('home-'+f.key,f.pack.root,f.pack.meshes,screenPoint(f.point.x,f.point.y,f.point.z));place($('home-find'),screenPoint(f.point.x,f.point.y,f.point.z));$('home-find').style.width=f.key==='bed'?'220px':'90px';$('home-find').style.height=f.key==='bed'?'130px':'90px';}
+ if(homeFind){
+   const f=homeFind;homeAim(Math.atan2(f.point.x-homeActor.x,f.point.z-homeActor.z)*180/Math.PI);
+   if(f.key==='lamp')homeWrite('Interior Lamp Bulb',{visible:false});
+   const shape={roll:[{x:0,y:32,z:75},{x:240,y:31,z:31}],lamp:[{x:-77,y:298,z:-560},{x:64,y:106,z:64}],bed:[{x:-445,y:110,z:155},{x:150,y:100,z:230}],blanket:[homeBlanketAt,{x:70,y:17,z:45}],connector:[{x:-235,y:150,z:-770},{x:14,y:10,z:12}]}[f.key];
+   if(shape)objectHit($('home-find'),...shape,0,'home-'+f.key);
+   else if(f.key==='cable'){
+     const points=[[65,2,55],[95,2,-80],[85,2,-240],[25,2,-370],[-77,2,-450],[-77,190,-545]].map(p=>screenPoint(...p));
+     const bounds=fitHit($('home-find'),points,20);findRegions.set('home-cable',{...findRegions.get('home-cable'),bounds,segments:points});
+   }
+   revealFoundObject('home-'+f.key,f.pack.root,f.pack.meshes,screenPoint(f.point.x,f.point.y,f.point.z));
+ }
  if(homeBoxPlaced){
    if(typeof homeBoxPlaced==='object'){const g=ease((chapterTime-homeBoxPlaced.started)/1.1),a=homeBoxPlaced.from;boxAt={x:a.x+(homeShelfBox.x-a.x)*g,y:a.y+(homeShelfBox.y-a.y)*g,z:a.z+(homeShelfBox.z-a.z)*g};}
    else boxAt={...homeShelfBox};capAt={x:boxAt.x,y:boxAt.y+7,z:boxAt.z};
@@ -1872,23 +1942,28 @@ function homeTick(dt){
    homeWrite('Interior Daybed Pillow',{position:homeCushionAt,rotation:{x:-7+25*g,y:15*(1-g),z:12-19*g}});if(g===1)homeCushionFlight=null;
  }
  if(homeBlanketTween){
-   const a=homeBlanketTween.from,b=homeBlanketTween.to,g=ease((chapterTime-homeBlanketTween.started)/2),lap=homeBlanketTween.where==='lap';
-   homeBlanketAt={x:a.x+(b.x-a.x)*g,y:a.y+(b.y-a.y)*g+Math.sin(g*Math.PI)*60,z:a.z+(b.z-a.z)*g};
-   homeWrite('Home Folded Blanket',{position:homeBlanketAt,rotation:{y:(lap?90:0)*g},scale:{x:1+((lap ? .7 : 1.7)-1)*g,y:1-.78*g,z:1+((lap ? .9 : 1.7)-1)*g}});
-   if(homeBlanketTween.carrySlippers)homeWrite('Interior Slippers',{position:{x:-165-70*g,y:0,z:-731+721*g}});if(g===1)homeBlanketTween=null;
+   const r=homeBlanketTween,g=ease((chapterTime-r.started)/r.duration),a=r.from,b=r.to;
+   homeBlanketAt={x:a.x+(b.x-a.x)*g,y:a.y+(b.y-a.y)*g+Math.sin(g*Math.PI)*r.arc,z:a.z+(b.z-a.z)*g};
+   homeBlanketRotation=r.rotation+(r.targetRotation-r.rotation)*g;
+   homeBlanketScale={x:r.scale.x+(r.targetScale.x-r.scale.x)*g,y:r.scale.y+(r.targetScale.y-r.scale.y)*g,z:r.scale.z+(r.targetScale.z-r.scale.z)*g};
+   writeHomeBlanket();
+   if(r.carrySlippers)homeWrite('Interior Slippers',{position:{x:-165-70*g,y:0,z:-731+721*g}});
+   if(g===1){homeBlanketTween=null;r.done?.();saveProgress(chapter);}
  }
  if(moth){
    const cable=['home-cable-intro','home-cable-find','home-lamp-find'].includes(chapter);
+   let flight=false;
    if(cable){
      const g=ease((chapterTime-homeMothFlight)/3),q=pointAtHeight(pointerX,pointerY,120),moving=chapter==='home-cable-intro'&&g<1;
      const goal=moving?{x:bounded(q.x,-250,250),y:120+Math.sin(chapterTime*4)*12,z:bounded(q.z,-150,180)}:{x:65,y:8,z:55};
-     mothAt={x:mothAt.x+(goal.x-mothAt.x)*dt*3,y:mothAt.y+(goal.y-mothAt.y)*dt*3,z:mothAt.z+(goal.z-mothAt.z)*dt*3};update(moth.id,{position:mothAt});
+     const blend=1-Math.exp(-dt*3);mothAt={x:mothAt.x+(goal.x-mothAt.x)*blend,y:mothAt.y+(goal.y-mothAt.y)*blend,z:mothAt.z+(goal.z-mothAt.z)*blend};flight=true;
+   }else if(homeMothTween){
+     const r=homeMothTween,g=ease((chapterTime-r.started)/r.duration);
+     mothAt={x:r.from.x+(r.to.x-r.from.x)*g,y:r.from.y+(r.to.y-r.from.y)*g+Math.sin(g*Math.PI)*r.arc,z:r.from.z+(r.to.z-r.from.z)*g};
+     flight=g<1;if(g===1){mothAt={...r.to};homeMothTween=null;}
    }
-   const up=['home-moth-up','home-connector-find','home-stand','home-connect','home-pull','home-lights','home-evening','home-quiet'].includes(chapter);
-   if(homeMothGarden){const g=ease((chapterTime-homeMothFlight)/3);update(moth.id,{position:{x:-220+365*g,y:682-614*g+Math.sin(g*Math.PI)*30,z:-581+667*g}});}
-   else if(up){const g=ease((chapterTime-homeMothFlight)/3);update(moth.id,{position:{x:-77-143*g,y:409+273*g,z:-560-21*g}});}
-   else if(homeLampOn&&!cable){const g=ease((chapterTime-homeMothFlight)/2);update(moth.id,{position:{x:145-222*g,y:68+341*g+Math.sin(g*Math.PI)*60,z:86-646*g}});}
-   const flight=(up||homeMothGarden)&&chapterTime-homeMothFlight<3||chapter==='home-lamp-warm'||chapter==='home-cable-intro';const flap=Math.sin(chapterTime*(flight?22:2))*(flight?30:3);
+   update(moth.id,{position:mothAt});
+   const flap=Math.sin(chapterTime*(flight?22:2))*(flight?30:3);
    update(mothLeft.id,{rotation:{y:-25-flap}});update(mothRight.id,{rotation:{y:25+flap}});
  }
  if(chapter==='home-connect'&&lastPose){const h=projectedHand(lastPose,'right');homeWrite('Home Connector',{position:{x:h.x,y:h.y+8,z:h.z}});}
@@ -1900,7 +1975,7 @@ function homeTick(dt){
  if(chapter==='home-quiet'){
    $('home-interact').hidden=false;$('home-interact').setAttribute('aria-label','Sit with '+chosenName);homePoint={x:homeActor.x,y:320,z:homeActor.z};
    $('home-place').hidden=false;$('home-place').setAttribute('aria-label','Visit the plant');place($('home-place'),screenPoint(145,50,86));
-   $('home-blanket').hidden=false;const b=homeBlanketPlace==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};place($('home-blanket'),screenPoint(b.x,b.y,b.z));
+   $('home-blanket').hidden=false;objectHit($('home-blanket'),homeBlanketAt,{x:70*homeBlanketScale.x,y:17*homeBlanketScale.y,z:45*homeBlanketScale.z},homeBlanketRotation);
    $('collect-box').hidden=false;$('collect-box').setAttribute('aria-label','Look at the keepsake box');place($('collect-box'),screenPoint(boxAt.x,boxAt.y+15,boxAt.z));
  }
  if(!homeMove&&!$('home-interact').hidden){
@@ -1909,8 +1984,9 @@ function homeTick(dt){
    if(chapter==='home-connect')point=homePlugAt;
    if(chapter==='home-blanket')point=homeBlanketAt;
    if(chapter==='home-cushion')point={x:homeCushionAt.x-445,y:homeCushionAt.y,z:homeCushionAt.z+155};
-   place($('home-interact'),screenPoint(point.x,point.y,point.z));
-   $('home-interact').style.width=chapter==='home-bed-clean'?'200px':'80px';$('home-interact').style.height=chapter==='home-bed-clean'?'130px':'70px';
+   if(['home-lamp-hold','home-lamp-switch'].includes(chapter))point={x:-77,y:298,z:-560};
+   const half=['home-lamp-hold','home-lamp-switch'].includes(chapter)?{x:64,y:106,z:64}:chapter==='home-quiet'?{x:100,y:90,z:80}:chapter==='home-bed-clean'?{x:140,y:10,z:210}:chapter==='home-cushion'?{x:104,y:37,z:53}:chapter==='home-blanket'?{x:70*homeBlanketScale.x,y:17*homeBlanketScale.y,z:45*homeBlanketScale.z}:chapter==='home-cover'?{x:150,y:50,z:180}:chapter==='home-box'?{x:34,y:14,z:24}:{x:24,y:24,z:24};
+   objectHit($('home-interact'),point,half,chapter==='home-blanket'?homeBlanketRotation:0);
  }
 }
 
@@ -1929,9 +2005,20 @@ async function previewHomeChapter(stop){
  }
  if(stop==='cosy'){
    homeActor={...homeSeat};homeSitting=homeSitTarget=1;homeAim(90);homeStep('home-quiet');objective('');$('dialogue').hidden=true;$('shelf-book').hidden=false;
-   await homePack('blanket',true);homeWrite('Home Folded Blanket',{position:{x:-445,y:113,z:260},rotation:{y:0},scale:{x:1.7,y:.22,z:1.7}});homeWrite('Interior Slippers',{position:{x:-235,y:0,z:-10}});
+   await homePack('blanket',true);homeBlanketPlace='bed';homeBlanketAt={x:-445,y:113,z:260};homeBlanketRotation=0;homeBlanketScale={x:1.7,y:.22,z:1.7};writeHomeBlanket();mothAt={x:-220,y:682,z:-581};update(moth.id,{position:mothAt});homeWrite('Interior Slippers',{position:{x:-235,y:0,z:-10}});
  }
  if(homeFloorRadius)homeFloorRadius.value=homeRadiusTarget;
+}
+function writeHomeBlanket(){homeWrite('Home Folded Blanket',{position:homeBlanketAt,rotation:{y:homeBlanketRotation},scale:homeBlanketScale});}
+function moveHomeBlanket(where,duration=2,carrySlippers=false,done){
+ homeBlanketPlace=where;
+ const to=where==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};
+ const distance=Math.hypot(to.x-homeBlanketAt.x,to.y-homeBlanketAt.y,to.z-homeBlanketAt.z);
+ homeBlanketTween={from:{...homeBlanketAt},to,rotation:homeBlanketRotation,targetRotation:where==='lap'?90:0,scale:{...homeBlanketScale},targetScale:where==='lap'?{x:.7,y:.22,z:.9}:{x:1.7,y:.22,z:1.7},arc:Math.min(60,distance*.18),duration,started:chapterTime,where,carrySlippers,done};
+}
+function flyHomeMoth(to,duration){
+ const distance=Math.hypot(to.x-mothAt.x,to.y-mothAt.y,to.z-mothAt.z);homeMothFlight=chapterTime;
+ homeMothTween=distance<1?null:{from:{...mothAt},to:{...to},duration,started:chapterTime,arc:Math.min(30,distance*.12)};
 }
 
 let gazeActive=false,gazeX=innerWidth/2,gazeY=innerHeight/2,gazePitch=-8,gazeYaw=frontYaw,gazeWeight=0,gazeFrame=0;
@@ -1960,9 +2047,11 @@ function followPointer(p,now){
  p.headY=p.headY*(1-weight)+gazeYaw*weight;
  return p;
 }
-function tick(now){
+function tick(){
+const now=storyNow();
 if(!active)return;
 if(document.hidden){tick.previous=now;requestAnimationFrame(tick);return;}
+runStoryTimers();
 // The scene renders independently; send animation changes at a bounded 30 Hz.
 if(tick.rendered!==undefined&&now-tick.rendered<1000/30-.5){requestAnimationFrame(tick);return;}
 tick.rendered=now;chapterTick(now);clock=now;const u=(now-began)/1000,t=(now)/1000,awake=['name','greeting','search','lit'].includes(phase);let bodyY=0,bodyX=0,bodyZ=0,headX=16,headY=-9,headZ=-8,rightZ=0,leftZ=0,rightX=0,leftX=0,elbowZ=0,elbowY=0,eyes=.1;
@@ -1985,6 +2074,56 @@ write('Head Eye Left',{scale:{y:eyes}});write('Head Eye Right',{scale:{y:eyes}})
 if(phase==='search'){$('switch').disabled=false;}
 requestAnimationFrame(tick);
 }
+// Save only recoverable chapter boundaries, never a transient drag or pose.
+const progressKey='milo-story-progress-v1';
+const progressStops=new Set(['play','seed','name','water','moth','cap','shelf','dust','home','rug','lamp','seat','blanket','lights','cosy']);
+const progressStages={intro:'play',play:'play',finding:'seed',carrying:'seed',planting:'seed',growing:'seed','name-intro':'name','name-search':'name','named-play':'water','water-find':'water','water-carry':'water','water-aim':'water','moth-arrival':'moth','moth-coax':'moth','garden-end':'cap','collection-find':'cap','collection-box-find':'cap','collection-offer':'cap','shelf-find':'shelf','shelf-arrive':'dust','shelf-cleaning':'dust','shelf-home':'home','home-box':'home','home-rug-find':'rug','home-rug-unroll':'rug','home-lamp-find':'lamp','home-lamp-hold':'lamp','home-bed-find':'seat','home-cover':'seat','home-blanket-find':'blanket','home-blanket':'blanket','home-connect':'lights','home-quiet':'cosy'};
+let lastProgress=null,hostProgress=null;
+function readProgress(){
+ try{
+   const value=hostProgress||JSON.parse(localStorage.getItem(progressKey)||'null');
+   if(value?.version!==1||!progressStops.has(value.stop))return null;
+   return {version:1,stop:value.stop,visitor:typeof value.visitor==='string'?value.visitor.slice(0,32):'',name:typeof value.name==='string'?value.name.slice(0,24):'Milo',rug:value.rug===0?0:-7,blanket:value.blanket==='lap'?'lap':'bed'};
+ }catch{return hostProgress;}
+}
+function saveProgress(stage){
+ if(progressMuted||restoringProgress)return;
+ const stop=progressStages[stage];if(!stop)return;
+ const value={version:1,stop,visitor,name:chosenName,rug:homeRugTarget===0?0:-7,blanket:homeBlanketPlace==='lap'?'lap':'bed'};
+ const json=JSON.stringify(value);if(lastProgress===json)return;
+ hostProgress=value;lastProgress=json;try{localStorage.setItem(progressKey,json);}catch{}notifyHost('save-progress',value);
+}
+function clearProgress(){hostProgress=null;try{localStorage.removeItem(progressKey);}catch{}lastProgress=null;notifyHost('clear-progress');}
+function showResume(){
+ if(phase!=='boot'||progressMuted)return false;
+ if(!readProgress())return false;
+ $('resume').hidden=false;hideWake();return true;
+}
+$('continue-story').onclick=async()=>{
+ const saved=readProgress();if(!saved||restoringProgress)return;
+ restoringProgress=true;progressMuted=true;$('continue-story').disabled=true;$('start-again').disabled=true;
+ try{
+   await resetPreview();chosenName=saved.name;await startPreview(saved.stop);visitor=saved.visitor;
+   homeRugAngle=homeRugTarget=saved.rug;
+   if(saved.stop==='cosy'){
+     homeBlanketPlace=saved.blanket;homeBlanketAt=saved.blanket==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};homeBlanketRotation=saved.blanket==='lap'?90:0;homeBlanketScale=saved.blanket==='lap'?{x:.7,y:.22,z:.9}:{x:1.7,y:.22,z:1.7};writeHomeBlanket();
+   }
+   $('resume').hidden=true;progressMuted=false;
+ }catch(error){console.error('Resume:',error);$('resume').hidden=true;$('error').hidden=false;notifyHost('error');}
+ finally{restoringProgress=false;$('continue-story').disabled=false;$('start-again').disabled=false;}
+};
+$('start-again').onclick=()=>{clearProgress();$('resume').hidden=true;progressMuted=false;wakeButton();};
+// The first-party website supplies a fallback for opaque / blocked iframe storage.
+window.addEventListener('message',event=>{
+ if(event.source!==window.top||event.data?.source!=='milo-host'||event.data.type!=='progress')return;
+ const value=event.data.value;
+ if(value?.version===1&&progressStops.has(value.stop)){
+   hostProgress={version:1,stop:value.stop,visitor:typeof value.visitor==='string'?value.visitor.slice(0,32):'',name:typeof value.name==='string'?value.name.slice(0,24):'Milo',rug:value.rug===0?0:-7,blanket:value.blanket==='lap'?'lap':'bed'};
+   if(phase==='boot'&&!progressMuted)showResume();
+ }else{const saved=readProgress();if(saved)notifyHost('save-progress',saved);}
+});
+notifyHost('request-progress');
+
 // Hidden author preview. Reset the existing runtime: Spline play frames
 // need their parent scene configuration and cannot reload themselves.
 const previewStops=['play','seed','name','water','moth','cap','shelf','dust','home','room','rug','lamp','seat','blanket','lights','cosy'];
@@ -2007,7 +2146,7 @@ let previewBusy=false;
 async function resetPreview(){
  await Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]);
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
- clearTimeout(typing);speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
+ clearTimeout(typing);storyTimers.clear();$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
  releaseArm({});releaseTurn({});releaseCan({type:'pointercancel'});releaseCollectionDrag({},true);releaseShelf({},true);clearShelfFeedback();releaseHomeDrag({},true);await resetHomeStory();
  // Release handlers may schedule a return gesture; discard those too.
  tasks.length=0;enter('waiting');setPhase('boot');armDrag=null;turnDrag=null;canDrag=null;collectionDrag=null;shelfWipe=null;
@@ -2017,7 +2156,7 @@ async function resetPreview(){
  for(const side of ['left','right']){arms[side].angle=0;arms[side].releaseAt=-100;arms[side].releaseFrom=0;}
  canCarry=false;canHeld=false;waterAngle=40;waterTarget=40;waterFill=0;waterGuided=false;waterPouring=false;waterAligned=false;bloomAt=-100;
  waterFacing=frontYaw;suppressCanClickUntil=-1;suppressArmClickUntil=-1;
- mothOffered=false;mothWarmth=0;mothPinned=false;mothFlightFrom=null;
+ mothAt={x:145,y:68,z:86};mothOffered=false;mothWarmth=0;mothPinned=false;mothFlightFrom=null;
  capHeld=false;capInBox=false;collectionSettled=false;collectionClickAfter=-100;
  capAt={x:-235,y:5,z:100};boxAt={x:-230,y:0,z:70};
  shelfFirstWipe=false;shelfKeyboardRow=0;shelfScale=homeLayout.shelf.scale;shelfAt={...shelfHome};revealFocus='';
@@ -2040,10 +2179,10 @@ async function resetPreview(){
  await showRoomModel(false);enter('waiting');setPhase('boot');
 }
 async function requestPreview(stop){
- if(previewBusy)return;previewBusy=true;
+ if(previewBusy)return;previewBusy=true;progressMuted=true;
  try{
    await resetPreview();
-   if(stop)await startPreview(stop);else{visitor='';wakeButton();}
+   if(stop)await startPreview(stop);else{visitor='';clearProgress();progressMuted=false;wakeButton();}
    $('preview-menu').hidden=true;
  }catch(error){console.error('Chapter preview:',error);$('preview-status').textContent='The scene could not jump. Try again once it has loaded.';}
  finally{previewBusy=false;}
@@ -2053,7 +2192,7 @@ $('preview-restart').onclick=()=>requestPreview('');
 async function startPreview(stop){
  await Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]);
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
- setPhase('lit');began=performance.now()-45000;visitor='friend';
+ setPhase('lit');began=storyNow()-45000;visitor='friend';
  hideWake();$('name-form').hidden=true;$('switch').disabled=true;$('switch').setAttribute('aria-pressed','true');
  $('hanging-light').hidden=false;$('hanging-light').style.maskImage='none';
  standAt=-100;yaw=frontYaw;yawTarget=frontYaw;reaction='';
@@ -2098,6 +2237,10 @@ async function startPreview(stop){
  }
 }
 
-requestAnimationFrame(tick);setTimeout(wakeButton,1100);window.addEventListener('pagehide',()=>{active=false;clearTimeout(typing);});
-})().catch(e=>{console.error('Robot opening:',e);document.getElementById('error').hidden=false;});
+requestAnimationFrame(tick);
+Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]).then(()=>{
+ if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady||!homeReady)throw new Error('Story assets did not load');
+ notifyHost('ready');setTimeout(wakeButton,1100);
+}).catch(error=>{console.error('Story loading:',error);$('error').hidden=false;notifyHost('error');});
+})().catch(e=>{console.error('Robot opening:',e);document.getElementById('error').hidden=false;try{window.top?.postMessage({source:'milo-story',type:'error'},'*');}catch{}});
 </script></body></html>

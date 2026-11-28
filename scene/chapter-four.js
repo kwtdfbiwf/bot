@@ -43,9 +43,9 @@ async function startShelf(){
  objective('Find what '+chosenName+' sees');speak('Something bigger, this time.');
  revealFoundObject('shelf',cozyShelf,shelfMeshes,shelfPoint(0,48,0));
 }
-$('shelf-find').onfocus=()=>{if(chapter==='shelf-find'){revealFocus='shelf';revealFoundObject('shelf',cozyShelf,shelfMeshes,shelfPoint(0,48,0));}};
-$('shelf-find').onclick=()=>{
- if(chapter!=='shelf-find')return;
+$('shelf-find').onfocus=()=>{if(chapter==='shelf-find'&&keyboardFocus()){revealFocus='shelf';revealFoundObject('shelf',cozyShelf,shelfMeshes,shelfPoint(0,48,0));}};
+$('shelf-find').onclick=e=>{
+ if(chapter!=='shelf-find'||!canDiscover('shelf',e))return;
  restoreFoundObject(cozyShelf,shelfMeshes);enter('shelf-arrive');
  $('shelf-find').hidden=true;$('spark').hidden=true;objective('');
  update(shelfDustRoot.id,{visible:true});
@@ -66,7 +66,7 @@ function clearShelfFeedback(){
  for(const puff of shelfDustPuffs)puff.animation?.cancel?.();
 }
 function puffShelfDust(x,y){
- if(performance.now()-shelfPuffAt<55)return;shelfPuffAt=performance.now();
+ if(storyNow()-shelfPuffAt<55)return;shelfPuffAt=storyNow();
  if(!shelfDustPuffs.length)for(let i=0;i<12;i++){
    const element=document.createElement('i');$('shelf-dust-puffs').append(element);shelfDustPuffs.push({element});
  }
@@ -144,14 +144,18 @@ function shelfPose(p){
  return p;
 }
 function shelfTick(dt){
- if(!shelfReady||!shelfStates())return;
+ if(!shelfReady)return;
+ if(!shelfStates()){if(homeStates()&&!$('shelf-book').hidden)layoutShelfBook();return;}
  layoutShelfSearch();
  if(chapter==='shelf-find')revealFoundObject('shelf',cozyShelf,shelfMeshes,shelfPoint(0,48,0));
  if(chapter==='shelf-home')place($('collect-cap'),screenPoint(capAt.x,capAt.y,capAt.z));
  update(cozyShelf.id,{position:shelfAt,rotation:{y:shelfYaw},scale:{x:shelfScale,y:shelfScale,z:shelfScale}});
  const top=shelfPoint(0,100,0),bottom=shelfPoint(0,0,0),left=shelfPoint(-58,48,0),right=shelfPoint(58,48,0);
- place($('shelf-find'),shelfPoint(0,48,0));
+ const bounds=fitHit($('shelf-find'),[top,bottom,left,right],12);findRegions.set('shelf',{...findRegions.get('shelf'),bounds});
  place($('shelf-clean'),{x:(left.x+right.x)/2,y:(top.y+bottom.y)/2});
  $('shelf-clean').style.width=Math.max(85,Math.abs(right.x-left.x)+28)+'px';$('shelf-clean').style.height=Math.max(110,Math.abs(bottom.y-top.y)+36)+'px';
- place($('shelf-book'),shelfPoint(-10,22,1));
+ layoutShelfBook();
+}
+function layoutShelfBook(){
+ const p=shelfPoint(-10,22,1);fitHit($('shelf-book'),[{x:p.x-23,y:p.y-12},{x:p.x+23,y:p.y+12}],4);
 }
