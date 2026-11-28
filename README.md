@@ -11,11 +11,13 @@ be lifted by dragging. After the shelf, place the keepsake box, unroll a rug tog
 
 ## Source
 
-For checking updates, click inside the game and press **Shift + P** to open
+On a phone, open https://kwtdfbiwf.github.io/bot/?preview=1 and tap the small chapter-menu button at the top right. This button is hidden during normal play. In portrait mode the camera stays inside the home and frames the current task. Drag empty floor to look around the finished home. Rotating the phone safely ends an active drag before reframing.
+
+For checking updates on a keyboard, click inside the game and press **Shift + P** to open
 the hidden chapter preview menu. Choose any checkpoint, including finding,
 cleaning, or inspecting the shelf, plus rug, lamp, daybed, blanket, string-light and cosy-evening checkpoints. Choose **Inside the home** to inspect the full furnished interior. The camera stays inside the room and fills the screen; it never pulls out to show a tiny house. This assembled view is only in the preview menu so story searches still reveal only the active find. **Escape** closes the menu; **Restart story**
 returns to the black opening. Jumps reset scene state without reloading the
-Spline frame. Refreshing the site always starts the ordinary story.
+Spline frame. Refreshing the site offers your saved story checkpoint.
 
 - `dist/`: fullscreen website shell deployed on GitHub Pages.
 - `scene/opening.html`: complete Spline HTML overlay, story, and animation loop.
@@ -28,6 +30,7 @@ Spline frame. Refreshing the site always starts the ordinary story.
 - `scene/room-layout.js`: permanent furniture anchors, room visibility and the fixed interior camera at (200, 420, 1100). Uses the same projection as the cursor beam and hand targets. Active searches illuminate only the current object, without revealing the hidden room structure.
 - `scene/home-chapter.js` and `.css`: the playable shelf-to-home sequence, including rug unrolling, lamp repair, uncovering and cleaning the daybed, replacing the cushion, blanket choices, connecting and pulling the string lights, and the quiet home. Earned geometry is revealed in place; unknown furniture stays hidden. Milo walks between tasks and uses separate knee and hip poses to sit.
 - `scene/home-models.js`: one-time story props, prefixed with `scene/interior/helpers.js`: rolled rug, thread, cable, cover, folded blanket, connector, plug, pull cord, seat dust and contact shadow.
+- `scene/mobile-layout.js`: portrait interior framing, visible collectible anchors, screen-sized light, finished-room touch panning and safe orientation changes.
 - `scene/runtime-controls.js`: shared pauseable clock, projected interaction bounds, search discovery guards and host readiness messages.
 - `scene/progress.js`: validated local chapter saves and Continue / Start again controls.
 - `scene/level-camera.js`: camera roll correction for level ground; the overlay uses matching projections.
@@ -82,6 +85,13 @@ node tests/chapter.test.cjs priority-mouse
 node tests/chapter.test.cjs priority-touch
 node tests/chapter.test.cjs resume:cosy
 node tests/chapter.test.cjs resume-host
+node tests/chapter.test.cjs mobile:390x844
+node tests/chapter.test.cjs mobile:320x568
+node tests/chapter.test.cjs mobile:430x932
+node tests/chapter.test.cjs mobile:844x390
+node tests/chapter.test.cjs mobile:568x320
+node tests/chapter.test.cjs home-mobile:390x844
+node tests/chapter.test.cjs home-mobile:320x568
 node tests/loading.test.cjs
 ```
 

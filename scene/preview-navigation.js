@@ -20,7 +20,7 @@ let previewBusy=false;
 async function resetPreview(){
  await Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]);
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
- clearTimeout(typing);storyTimers.clear();$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
+ clearTimeout(typing);storyTimers.clear();cancelMobilePan();mobilePan=0;mobileCameraReady=false;$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
  releaseArm({});releaseTurn({});releaseCan({type:'pointercancel'});releaseCollectionDrag({},true);releaseShelf({},true);clearShelfFeedback();releaseHomeDrag({},true);await resetHomeStory();
  // Release handlers may schedule a return gesture; discard those too.
  tasks.length=0;enter('waiting');setPhase('boot');armDrag=null;turnDrag=null;canDrag=null;collectionDrag=null;shelfWipe=null;
@@ -56,7 +56,7 @@ async function requestPreview(stop){
  if(previewBusy)return;previewBusy=true;progressMuted=true;
  try{
    await resetPreview();
-   if(stop)await startPreview(stop);else{visitor='';clearProgress();progressMuted=false;wakeButton();}
+   if(stop){await startPreview(stop);frameMobileView(0,true);layoutCollectionFinds();layoutChapter();}else{visitor='';clearProgress();progressMuted=false;wakeButton();}
    $('preview-menu').hidden=true;
  }catch(error){console.error('Chapter preview:',error);$('preview-status').textContent='The scene could not jump. Try again once it has loaded.';}
  finally{previewBusy=false;}

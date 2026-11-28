@@ -3,7 +3,8 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const {sample,three}=require('./shader-runtime.cjs');
 const applied=new Map();
-const context={console,Math,storyCamera:{x:200,y:420,z:1100},innerWidth:1280,innerHeight:720,pointerX:640,pointerY:360,
+let beamRadius=130;
+const context={console,Math,cursorRadius:()=>beamRadius,storyCamera:{x:200,y:420,z:1100},innerWidth:1280,innerHeight:720,pointerX:640,pointerY:360,
  spline:{async createCustomMaterial(factory){return factory(three)},async setMaterial(id,m){applied.set(id,m)}}};
 vm.createContext(context);vm.runInContext(fs.readFileSync('scene/search-light.js','utf8')+'\nwindowTest={prepareSearchLight,driveSearchLight,releaseSearchLight};',context);
 (async()=>{
@@ -19,5 +20,12 @@ vm.createContext(context);vm.runInContext(fs.readFileSync('scene/search-light.js
  context.pointerX=centre.x+300;context.windowTest.driveSearchLight(root,centre,false);assert.equal(brightness([400,20,-150]),0);
  context.windowTest.releaseSearchLight(root);assert(brightness([400,20,-150])>middle,'Picked-up objects must return to their clay shading');
  context.windowTest.driveSearchLight(root,centre,true);assert(brightness([400,20,-150])>0,'Keyboard discovery must remain available');
+ for(const [width,height] of [[390,844],[844,390],[320,568]]){
+   context.innerWidth=width;context.innerHeight=height;beamRadius=Math.max(58,Math.min(130,Math.min(width,height)*130/720));
+   const p=context.screenPoint(400,20,-150);context.pointerX=p.x;context.pointerY=p.y;context.windowTest.driveSearchLight(root,p,false);
+   const full=brightness([400,20,-150]);assert(full>0);
+   context.pointerX=p.x+beamRadius*.6;context.windowTest.driveSearchLight(root,p,false);const edge=brightness([400,20,-150]);assert(edge>0&&edge<full);
+   context.pointerX=p.x+beamRadius*1.1;context.windowTest.driveSearchLight(root,p,false);assert.equal(brightness([400,20,-150]),0,'Phone surfaces must remain black outside the resized beam');
+ }
  console.log('PASS: per-surface light falloff, opaque dark surfaces, pickup restoration and keyboard discovery');
 })().catch(e=>{console.error(e);process.exitCode=1});

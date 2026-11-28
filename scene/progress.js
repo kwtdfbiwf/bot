@@ -39,7 +39,9 @@ $('continue-story').onclick=async()=>{
 $('start-again').onclick=()=>{clearProgress();$('resume').hidden=true;progressMuted=false;wakeButton();};
 // The first-party website supplies a fallback for opaque / blocked iframe storage.
 window.addEventListener('message',event=>{
- if(event.source!==window.top||event.data?.source!=='milo-host'||event.data.type!=='progress')return;
+ if(event.source!==window.top||event.data?.source!=='milo-host')return;
+ if(event.data.type==='open-preview'){openPreview();return;}
+ if(event.data.type!=='progress')return;
  const value=event.data.value;
  if(value?.version===1&&progressStops.has(value.stop)){
    hostProgress={version:1,stop:value.stop,visitor:typeof value.visitor==='string'?value.visitor.slice(0,32):'',name:typeof value.name==='string'?value.name.slice(0,24):'Milo',rug:value.rug===0?0:-7,blanket:value.blanket==='lap'?'lap':'bed'};

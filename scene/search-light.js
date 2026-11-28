@@ -8,7 +8,7 @@ const findClay={
  'Blue Cap Enamel':['#789bb5',.76],'Box Folded Tape':['#d3a095',.74]
 };
 async function prepareSearchLight(root,meshes,options={}){
- const state={active:null,pointer:null,viewport:null,camera:null,warmth:null,opacity:null,ready:false};searchLights.set(root.id,state);
+ const state={active:null,pointer:null,viewport:null,camera:null,radii:null,warmth:null,opacity:null,ready:false};searchLights.set(root.id,state);
  try{
    if(!spline.createCustomMaterial||!spline.setMaterial)throw new Error('Surface shaders unavailable');
    // Shared by this find's pieces; changing these values never sends mesh edits.
@@ -21,7 +21,7 @@ async function prepareSearchLight(root,meshes,options={}){
          state.active=tsl.uniform(0);state.warmth=tsl.uniform(0);
          if(options.fade)state.opacity=tsl.uniform(1);
          state.pointer=tsl.uniform(new three.Vector2(0,0));
-         state.viewport=tsl.uniform(new three.Vector2(innerWidth,innerHeight));
+         state.viewport=tsl.uniform(new three.Vector2(innerWidth,innerHeight));state.radii=tsl.uniform(new three.Vector2(cursorRadius()*16/130,cursorRadius()));
          state.camera=tsl.uniform(new three.Vector3(storyCamera.x,storyCamera.y,storyCamera.z));
        }
        // The same fixed camera projection as screenPoint, evaluated at EVERY
@@ -36,7 +36,7 @@ async function prepareSearchLight(root,meshes,options={}){
        const sx=xx.mul(Math.cos(c)).add(yy.mul(Math.sin(c))).mul(f).div(depth).add(state.viewport.x.mul(.5));
        const sy=xx.mul(-Math.sin(c)).add(yy.mul(Math.cos(c))).mul(f).div(depth).negate().add(state.viewport.y.mul(.5));
        const distance=tsl.vec2(sx,sy).sub(state.pointer).length();
-       const beam=tsl.float(1).sub(tsl.smoothstep(16,130,distance)).pow(1.5);
+       const beam=tsl.float(1).sub(tsl.smoothstep(state.radii.x,state.radii.y,distance)).pow(1.5);
        const illumination=tsl.mix(tsl.float(1),beam,state.active);
        // Matte clay with a broad front/overhead key. Apply the beam to the
        // final colour so ambient light and specular can't reveal unlit parts.
@@ -62,7 +62,7 @@ function driveSearchLight(root,point,focused){
  if(!state?.ready)return false;
  state.active.value=focused?0:1;
  state.pointer.value.set(pointerX,pointerY);
- state.viewport.value.set(innerWidth,innerHeight);
+ state.viewport.value.set(innerWidth,innerHeight);state.radii.value.set(cursorRadius()*16/130,cursorRadius());
  state.camera.value.set(storyCamera.x,storyCamera.y,storyCamera.z);
  return true;
 }

@@ -1,9 +1,10 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
 const source=fs.readFileSync('dist/app.js','utf8');
 let now=0,id=0;const timers=new Map(),events={},elements=new Map();
-for(const name of ['story','loading','load-status','load-retry'])elements.set(name,{hidden:false,textContent:'',src:'https://my.spline.design/untitled-test/?v=interactions-7',addEventListener(type,fn){this[type]=fn;}});
+for(const name of ['story','loading','load-status','load-retry','preview-toggle'])elements.set(name,{hidden:false,textContent:'',src:'https://my.spline.design/untitled-test/?v=interactions-7',addEventListener(type,fn){this[type]=fn;}});
 const saved=new Map(),replies=[];const sourceFrame={parent:null,postMessage:message=>replies.push(message)};const frameInit=elements.get('story');frameInit.contentWindow={};sourceFrame.parent=frameInit.contentWindow;
-const context={localStorage:{getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)},document:{getElementById:id=>elements.get(id)},window:{addEventListener:(name,fn)=>events[name]=fn},setTimeout:(fn,ms)=>{timers.set(++id,{at:now+ms,fn});return id;},clearTimeout:id=>timers.delete(id),URL,Date};
+const main={style:{}},viewportEvents={};
+const context={URLSearchParams,location:{search:'?preview=1'},localStorage:{getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value),removeItem:key=>saved.delete(key)},document:{getElementById:id=>elements.get(id),querySelector:()=>main},window:{visualViewport:{height:380,offsetTop:12,addEventListener:(name,fn)=>viewportEvents[name]=fn},addEventListener:(name,fn)=>events[name]=fn},setTimeout:(fn,ms)=>{timers.set(++id,{at:now+ms,fn});return id;},clearTimeout:id=>timers.delete(id),URL,Date};
 vm.runInNewContext(source,context);
 const loading=elements.get('loading'),status=elements.get('load-status'),retry=elements.get('load-retry'),frame=elements.get('story');
 function advance(ms){now+=ms;for(const [id,t] of timers)if(t.at<=now){timers.delete(id);t.fn();}}
@@ -19,4 +20,7 @@ assert(saved.has('milo-story-progress-v1'),'First-party storage must save progre
 events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'request-progress'}});assert.equal(replies.at(-1).value.stop,'cosy');
 events.message({source:{},origin:'null',data:{source:'milo-story',type:'clear-progress'}});assert(saved.has('milo-story-progress-v1'),'Unrelated opaque frames cannot change the player save');
 events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'clear-progress'}});assert.equal(saved.size,0);
+assert.equal(elements.get('preview-toggle').hidden,false);assert.equal(main.style.height,'380px');
+context.window.visualViewport.height=230;viewportEvents.resize();assert.equal(main.style.height,'230px','The name form iframe must resize with the visible keyboard viewport');
+events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'ready'}});elements.get('preview-toggle').click();assert.equal(replies.at(-1).type,'open-preview');
 console.log('PASS: loading indicator, delayed/failed load recovery, safe retry URL and scene-ready handshake');

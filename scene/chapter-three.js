@@ -20,7 +20,7 @@ async function beginCollection(){
  if(chapter!=='garden-end')return;await collectionBoot;
  if(!collectionReady){speak('I thought I saw something.',()=>choice('Try again',()=>location.reload()));return;}
  enter('collection-find');reaction='';$('pet').hidden=true;$('five').hidden=true;$('choice').hidden=true;
- $('spark').hidden=false;$('collect-cap').hidden=false;capAt={x:-235,y:5,z:100};
+ $('spark').hidden=false;$('collect-cap').hidden=false;capAt=groundInView({x:-235,y:5,z:100});
  revealFoundObject('cap',blueCap,[capEnamel],screenPoint(capAt.x,capAt.y,capAt.z));
  objective('Find what '+chosenName+' sees');
  speak('Something over there.');
@@ -45,7 +45,7 @@ function giveKeepsake(){
 }
 function keepKeepsake(){
  if(chapter!=='collection-notice')return;
- enter('collection-box-find');collectionHappyAt=chapterTime;$('spark').hidden=false;$('collect-box').hidden=false;
+ enter('collection-box-find');layoutCollectionFinds();collectionHappyAt=chapterTime;$('spark').hidden=false;$('collect-box').hidden=false;
  revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));objective('Find somewhere to keep it safe');
  speak('I’d like to keep this one.');
 }
@@ -92,13 +92,14 @@ $('collect-box').onclick=e=>{if(chapter==='home-quiet'){homeComment('I like know
 $('collect-place').onclick=()=>{if(chapter==='collection-put-carry')storeCapInBox();else placeKeepsakeBox();};
 function startCollectionDrag(e,kind){
  const available=kind==='cap'?['collection-find','collection-carry','collection-offer','collection-put-carry']:['collection-box-find','collection-box-carry'];
- if(e.button>0||!available.includes(chapter))return;
+ if(e.button>0||e.isPrimary===false||collectionDrag||!available.includes(chapter))return;
  if(chapter==='collection-find'&&!canDiscover('cap',e)||chapter==='collection-box-find'&&!canDiscover('box',e))return;
  collectionDrag={kind,toBox:kind==='cap'&&['collection-offer','collection-put-carry'].includes(chapter),id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,el:e.currentTarget};e.currentTarget.setPointerCapture?.(e.pointerId);
 }
 $('collect-cap').onpointerdown=e=>startCollectionDrag(e,'cap');
 $('collect-box').onpointerdown=e=>startCollectionDrag(e,'box');
 window.addEventListener('pointermove',e=>{
+ if(e.isPrimary===false)return;
  const d=collectionDrag;
  if(d&&e.pointerId===d.id){
    if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;
@@ -118,9 +119,9 @@ function releaseCollectionDrag(e,cancelled=false){
  else if(d.toBox){
    capHeld=true;enter('collection-offer');$('collect-place').hidden=true;objective('Put the cap in the box');
  }else if(d.kind==='cap'){
-   enter('collection-find');capAt={x:-235,y:5,z:100};$('collect-hand').hidden=true;objective('Find what '+chosenName+' sees');
+   enter('collection-find');capAt=groundInView({x:-235,y:5,z:100});$('collect-hand').hidden=true;objective('Find what '+chosenName+' sees');
  }else{
-   enter('collection-box-find');boxAt={x:-230,y:0,z:70};$('collect-place').hidden=true;objective('Find somewhere to keep it safe');
+   enter('collection-box-find');boxAt=groundInView({x:-230,y:0,z:70},58);$('collect-place').hidden=true;objective('Find somewhere to keep it safe');
  }
 }
 window.addEventListener('pointerup',e=>releaseCollectionDrag(e));

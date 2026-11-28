@@ -23,7 +23,7 @@ function place(el,p){el.style.left=p.x+'px';el.style.top=p.y+'px';}
 function layoutChapter(){
  const down=['resting','end'].includes(chapter)?82:0;
  place($('pet'),screenPoint(0,310-down,80));place($('five'),screenPoint(88,110-down,45));
- const p=screenPoint(145,4,75);place($('soil'),p);place($('growth'),{x:p.x,y:p.y+45});placeSeed();
+ const p=screenPoint(145,4,75);place($('soil'),p);const width=Math.min(140,innerWidth-40);$('growth').style.width=width+'px';place($('growth'),{x:Math.max(20+width/2,Math.min(innerWidth-20-width/2,p.x)),y:Math.min(innerHeight-35,p.y+45)});placeSeed();
 }
 window.addEventListener('resize',layoutChapter);
 // The assets are authored meshes in the Spline file, not runtime primitives.
@@ -37,23 +37,23 @@ function cameraRay(x,y){
 }
 function positionSeed(x,y,carrying=false){
  if(!seedModel)return;
- const r=cameraRay(x,y),depth=carrying?420:(7-420)/r.y;
+ const r=cameraRay(x,y),depth=carrying?420:(7-storyCamera.y)/r.y;
  const f=innerHeight/(2*Math.tan(45*Math.PI/360)),size=18*depth/(f*26);
- update(seedModel.id,{position:{x:200+depth*r.x,y:420+depth*r.y,z:1100+depth*r.z},scale:{x:size,y:size,z:size}});
+ update(seedModel.id,{position:{x:storyCamera.x+depth*r.x,y:storyCamera.y+depth*r.y,z:storyCamera.z+depth*r.z},scale:{x:size,y:size,z:size}});
 }
 function seedBrightness(amount){if(seedShell)update(seedShell.id,{material:{alpha:amount*100}});}
-window.addEventListener('pointermove',()=>{revealFocus='';});
+window.addEventListener('pointermove',e=>{if(e.isPrimary!==false)revealFocus='';});
 function revealFoundObject(key,root,meshes,point){
  if(!root)return 0;
- const distance=regionDistance(key,pointerX,pointerY,point),focused=revealFocus===key;
- findRegions.set(key,{...findRegions.get(key),point,revealed:focused||distance<95});
+ const distance=regionDistance(key,pointerX,pointerY,point),focused=revealFocus===key,radius=cursorRadius(),core=radius*16/130;
+ findRegions.set(key,{...findRegions.get(key),point,revealed:focused||distance<radius*.73});
  if(driveSearchLight(root,point,focused)){
    // Cull only well beyond the beam plus the object's footprint. The shader
    // is already completely black here, so this never exposes a silhouette.
-   update(root.id,{visible:focused||distance<260});
-   return focused?1:Math.pow(1-ease(clamp((distance-16)/114)),1.5);
+   update(root.id,{visible:focused||distance<radius+130});
+   return focused?1:Math.pow(1-ease(clamp((distance-core)/(radius-core))),1.5);
  }
- const amount=focused?.85:.75*Math.pow(clamp(1-distance/130),1.6);
+ const amount=focused?.85:.75*Math.pow(clamp(1-distance/radius),1.6);
  update(root.id,{visible:amount>.005});
  for(const mesh of meshes)if(mesh)update(mesh.id,{material:{alpha:amount*100}});
  return amount;
@@ -166,8 +166,8 @@ function chapterPointer(x,y){
  if(chapter==='carrying'){place($('seed'),{x:x+14,y:y-12});placeSeed();}
  if(lightPinned&&chapter==='growing'&&!coarse){const p=screenPoint(145,4,75);if(Math.hypot(x-p.x,y-p.y)>90){lightPinned=false;$('soil').setAttribute('aria-pressed','false');}}
 }
-window.addEventListener('pointermove',e=>chapterPointer(e.clientX,e.clientY));
-window.addEventListener('pointerdown',e=>chapterPointer(e.clientX,e.clientY));
+window.addEventListener('pointermove',e=>{if(e.isPrimary!==false)chapterPointer(e.clientX,e.clientY);});
+window.addEventListener('pointerdown',e=>{if(e.isPrimary!==false)chapterPointer(e.clientX,e.clientY);});
 function chapterTick(now){
  const dt=lastFrame?Math.min(.05,(now-lastFrame)/1000):0;lastFrame=now;
  if(document.hidden)return;chapterTime+=dt;chapterTwoTick(now);

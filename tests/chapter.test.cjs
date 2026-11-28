@@ -11,7 +11,7 @@ class Element{
  constructor(id){this.id=id;this.hidden=true;this.disabled=false;this.value='';this.textContent='';this.style={setProperty(k,v){this[k]=v}};this.dataset={};this.attributes={};this.children=[];this.classList={add(){},remove(){},toggle(){}};this.firstElementChild={style:{}};}
  setAttribute(k,v){this.attributes[k]=v} append(...v){this.children.push(...v)} replaceChildren(){this.children=[]}
  focus(){focused=this;this.onfocus?.()} blur(){if(focused===this)focused=null}
- getBoundingClientRect(){const x=this.id==='switch'?1050:243,y=this.id==='switch'?281:461;return{left:x-22,top:y-34,width:44,height:68}}
+ getBoundingClientRect(){if((process.argv[2]||'').startsWith('mobile:')&&this.id==='seed'){const x=context.innerWidth*.16,y=context.innerHeight*.68;return {left:x-28,top:y-28,width:56,height:56};}const x=this.id==='switch'?1050:243,y=this.id==='switch'?281:461;return{left:x-22,top:y-34,width:44,height:68}}
 }
 for(const m of html.matchAll(/id="([^"]+)"/g))elements.set(m[1],new Element(m[1]));
 const body=new Element('body'),root=new Element('root');
@@ -19,9 +19,10 @@ const homeFixtures=['Interior Home','Interior Floor Plank 0 0','Interior Back Wa
 const homeGroups=new Set(['Interior Home','Interior Travel Chest','Interior Rust Bed','Interior Book Crate','Interior Table Lamp','Interior Bedside Cabinet','Interior Daybed','Interior Fringed Rug','Interior Window','Interior Bulb Garlands','Interior Slippers','Home Story Props','Home Rolled Rug','Home Loose Thread','Home Lamp Cable','Home Daybed Cover','Home Folded Blanket','Home Connector','Home Loose Plug','Home Garland Pull','Home Seat Dust']);
 const spline={ready:Promise.resolve(),async getAllObjects(){for(const name of homeFixtures){const o=await spline.findObjectByName(name);o.type=homeGroups.has(name)?'Empty':'Mesh';}return [...objects.values()];},async createCustomMaterial(factory){return factory(three)},async setMaterial(id,m){if(typeof m==="function")m=m(three);shaderMaterials.set(id,m);return m},async findObjectByName(name){if(!objects.has(name))objects.set(name,{id:name,name,position:{x:0,y:name.startsWith('Robot Leg')?100:102,z:0}});return objects.get(name)},async updateObject(id,props){updateCount++;if(traceHead&&id==='Robot Head Pivot'&&Number.isFinite(props.rotation?.y))pickupHead.push(props.rotation.y);writes.set(id,merge(writes.get(id)||{},props));return true},async createObject(type,props){const o={id:props.name,...props};objects.set(o.id,o);writes.set(o.id,props);return o}};
 const previewMode=(process.argv[2]||'').startsWith('preview:')?process.argv[2].slice(8):'';
+const phoneMatch=(process.argv[2]||'').match(/^(?:mobile|home-mobile):(\d+)x(\d+)$/),phoneSize=phoneMatch?phoneMatch.slice(1).map(Number):null;
 let reloads=0;const hostMessages=[],host={postMessage:message=>hostMessages.push(message)};
-const context={console,spline,Math,Promise,Error,localStorage:{getItem:k=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');return savedNames.get(k);},setItem:(k,v)=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');savedNames.set(k,v);},removeItem:k=>savedNames.delete(k)},document:{addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)},body,documentElement:root,hidden:false,getElementById:id=>elements.get(id),createElement:()=>new Element('span'),createTextNode:text=>text},innerWidth:1280,innerHeight:720,performance:{now:()=>now},matchMedia:()=>({matches:false}),location:{reload(){reloads++}},requestAnimationFrame:fn=>{rafs.push(fn)},setTimeout:(fn,delay=0)=>{const id=++timerId;queue.push({id,at:now+delay,fn});return id},clearTimeout:id=>{queue=queue.filter(t=>t.id!==id)},window:{top:host,addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)}}};
-vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testTime=()=>storyNow();window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
+const context={console,spline,Math,Promise,Error,localStorage:{getItem:k=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');return savedNames.get(k);},setItem:(k,v)=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');savedNames.set(k,v);},removeItem:k=>savedNames.delete(k)},document:{addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)},body,documentElement:root,hidden:false,getElementById:id=>elements.get(id),createElement:()=>new Element('span'),createTextNode:text=>text},innerWidth:phoneSize?.[0]||1280,innerHeight:phoneSize?.[1]||720,performance:{now:()=>now},matchMedia:query=>({matches:!!phoneSize&&query==='(pointer: coarse)'}),location:{reload(){reloads++}},requestAnimationFrame:fn=>{rafs.push(fn)},setTimeout:(fn,delay=0)=>{const id=++timerId;queue.push({id,at:now+delay,fn});return id},clearTimeout:id=>{queue=queue.filter(t=>t.id!==id)},window:{top:host,addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)}}};
+vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testMobile=()=>({radius:cursorRadius(),camera:{...storyCamera},gazeX,gazeY,chapter,pan:mobilePan});window.testTime=()=>storyNow();window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
 const $=id=>elements.get(id);
 const project=(x,y,z)=>context.window.testProject(x,y,z);
 async function advance(seconds){for(let i=0;i<Math.ceil(seconds*60);i++){now+=1000/60;for(let j=0;j<8;j++)await Promise.resolve();const due=queue.filter(t=>t.at<=now);queue=queue.filter(t=>t.at>now);due.forEach(t=>t.fn());const frames=rafs;rafs=[];frames.forEach(fn=>fn(now));}for(let j=0;j<12;j++)await Promise.resolve();}
@@ -53,6 +54,60 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  assert.equal(writes.get('Interior Standing Mirror').scale.x,.74);
  assert.equal(writes.get('Interior Tipped Cup').position.y,53.6);
  assert.equal(writes.get('Interior Folded Blanket').position.z,318);
+ if(phoneSize&&!(process.argv[2]||'').startsWith('home-mobile:')){
+   const [width,height]=phoneSize,emit=(name,e)=>events[name].forEach(fn=>fn(e));
+   const box=el=>({x:parseFloat(el.style.left),y:parseFloat(el.style.top),w:parseFloat(el.style.width)||48,h:parseFloat(el.style.height)||48});
+   function reachable(id,label=id){const p=box($(id));assert(p.x>=20&&p.x<=context.innerWidth-20,label+' centre must be reachable: '+JSON.stringify(p));assert(p.y>=45&&p.y<=context.innerHeight-30,label+' must remain vertically reachable: '+JSON.stringify(p));assert(p.w>=48&&p.h>=48,label+' needs a usable touch area');return p;}
+   for(const fn of events.message)fn({source:host,data:{source:'milo-host',type:'open-preview'}});
+   assert.equal($('preview-menu').hidden,false,'The mobile chapter shortcut must open the menu without a keyboard');$('preview-close').onclick();
+   await $('preview-cap').onclick();await advance(2);
+   reachable('collect-cap');const cap={...writes.get('Blue Bottle Cap').position};assert(project(cap.x,cap.y,cap.z).x>=45,'The cap mesh itself must stay on screen');
+   $('collect-cap').onclick();$('collect-hand').onclick();await until(()=>!$('answers').hidden);$('answers').children[0].onclick();await advance(.2);reachable('collect-box');
+   const keptBox={...writes.get('Keepsake Box').position};assert(project(keptBox.x,keptBox.y,keptBox.z).x>=55,'The box mesh itself must stay on screen');
+   await $('preview-water').onclick();await advance(2);reachable('water-can');
+   const face=project(0,317,75),upper={clientX:context.innerWidth*.8,clientY:Math.max(40,face.y-110),pointerId:41,pointerType:'touch',isPrimary:true};
+   emit('pointerdown',upper);emit('pointermove',upper);await advance(.8);
+   const looking={...writes.get('Robot Head Pivot').rotation},gaze=context.window.testMobile();assert(looking.x<-8,'Milo must look up toward a touch above his head');
+   emit('pointermove',{...upper,clientX:10,clientY:context.innerHeight-10,isPrimary:false,pointerId:42});await advance(.05);
+   assert.equal(context.window.testMobile().gazeY,gaze.gazeY,'A second finger must not steal search gaze');
+   const radius=context.window.testMobile().radius;assert(radius>=58&&radius<=130);assert(Math.abs(radius/Math.min(width,height)-130/720)<.03,'The search light must have a consistent relative size');
+   await $('preview-seed').onclick();$('seed').onclick();$('soil').onclick();await until(()=>body.dataset.chapter==='growing');
+   const bar=box($('growth'));assert(bar.x-bar.w/2>=19&&bar.x+bar.w/2<=context.innerWidth-19,'The growth bar cannot overflow');
+   for(const checkpoint of ['shelf','home','rug','lamp','seat','blanket','lights','cosy']){
+     await $('preview-'+checkpoint).onclick();await advance(2);
+     let state=context.window.testMobile();assert(state.camera.z<=1150&&state.camera.y===420,'The portrait camera must stay inside the room');
+     const bot=writes.get('Robot').position||{x:0,y:0,z:0};
+     const head=project(bot.x,343,bot.z),feet=project(bot.x,0,bot.z);
+     if(height>width&&['home','rug','blanket','lights','cosy'].includes(checkpoint))assert(Math.abs(feet.y-head.y)>height*.22,'Milo must remain readable, rather than shrinking outside the house');
+     if(checkpoint==='shelf')reachable('shelf-find');
+     if(checkpoint==='home')reachable('shelf-book');
+     if(checkpoint==='rug')reachable('home-interact');
+     if(checkpoint==='lamp'){await until(()=>body.dataset.chapter==='home-lamp-hold');await advance(2);reachable('home-interact');assert($('dialogue').hidden);}
+     if(checkpoint==='seat'){await advance(6);reachable('home-interact');}
+     if(checkpoint==='blanket')reachable('home-find');
+     if(checkpoint==='lights')reachable('home-interact');
+     if(checkpoint==='cosy'){
+       reachable('shelf-book');reachable('home-interact');
+       const book=context.window.testShelfPoint(-10,22,1),hit=box($('shelf-book'));assert(Math.abs(book.x-hit.x)<1&&Math.abs(book.y-hit.y)<1,'The book target must match the book after reframing');
+       if(height>width){
+         $('air').onpointerdown({pointerId:71,pointerType:'touch',isPrimary:true,currentTarget:$('air'),clientX:width*.85});
+         emit('pointermove',{pointerId:71,pointerType:'touch',clientX:0});await advance(2);emit('pointerup',{pointerId:71});
+         reachable('home-place','The plant after looking across the finished room');
+         assert(context.window.testMobile().camera.x<=320,'Looking around cannot move the camera through the roof');
+       }
+     }
+     assert.equal(writes.get('Cozy Shelf').position.x,-210,'Responsive framing must never slide the shelf through the room');
+   }
+   // Rotate mid-drag: no stale pointer capture, no accidental placement.
+   await $('preview-blanket').onclick();$('home-find').onclick();await until(()=>!$('home-choices').hidden);await advance(2);
+   const pickup=box($('home-interact'));
+   $('home-interact').onpointerdown({pointerId:81,pointerType:'touch',button:0,isPrimary:true,currentTarget:$('home-interact'),clientX:pickup.x,clientY:pickup.y});
+   emit('pointermove',{pointerId:81,pointerType:'touch',clientX:context.innerWidth*.85,clientY:context.innerHeight*.8});await advance(.1);
+   context.innerWidth=height;context.innerHeight=width;emit('resize',{});await advance(.5);
+   assert.equal(body.dataset.homeDragging,'false','Rotation must release the old gesture');assert.equal(body.dataset.chapter,'home-blanket','Rotation cannot accidentally finish a task');
+   assert.deepEqual({...writes.get('Home Folded Blanket').position},{x:-210,y:17,z:-431},'Rotation returns a held blanket safely');
+   console.log('PASS: '+width+' × '+height+' framing, visible finds, book target, growth UI, touch gaze, beam size, preview access and interrupted rotation');return;
+ }
  if(process.argv[2]==='resume-host'){
    assert(hostMessages.some(m=>m.type==='ready'));assert(hostMessages.some(m=>m.type==='request-progress'));
    for(const fn of events.message)fn({source:host,data:{source:'milo-host',type:'progress',value:{version:1,stop:'cosy',visitor:'Alee',name:'Pip',rug:0,blanket:'lap'}}});
@@ -191,9 +246,10 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    }
    console.log('PASS: '+pointerType+' click/tap, protected dialogue, bounded drags, invalid/cancelled drops and retry');return;
  }
- if(['home','home-direct'].includes(process.argv[2])){
-   const dragMode=process.argv[2]==='home-direct';
-   async function homeDragTo(id,from,to){$('home-interact').onpointerdown({pointerId:id,button:0,currentTarget:$('home-interact'),clientX:from.x,clientY:from.y});for(const fn of events.pointermove)fn({pointerId:id,clientX:to.x,clientY:to.y});for(const fn of events.pointerup)fn({pointerId:id});await advance(.1);}
+ if(['home','home-direct'].includes(process.argv[2])||(process.argv[2]||'').startsWith('home-mobile:')){
+   const phoneHome=(process.argv[2]||'').startsWith('home-mobile:');
+   const dragMode=process.argv[2]==='home-direct'||phoneHome;
+   async function homeDragTo(id,from,to){if(phoneHome){assert(from.x>=0&&from.x<=context.innerWidth&&from.y>=0&&from.y<=context.innerHeight,'The pickup must be visible: '+JSON.stringify({chapter:body.dataset.chapter,from}));if([112,113].includes(id)){to={x:Math.max(1,Math.min(context.innerWidth-1,to.x)),y:Math.max(1,Math.min(context.innerHeight-1,to.y))};}}if(phoneHome&&![109,119].includes(id))assert(to.x>=0&&to.x<=context.innerWidth&&to.y>=0&&to.y<=context.innerHeight,'The drop must be reachable: '+JSON.stringify({chapter:body.dataset.chapter,to}));$('home-interact').onpointerdown({pointerId:id,button:0,currentTarget:$('home-interact'),clientX:from.x,clientY:from.y});for(const fn of events.pointermove)fn({pointerId:id,clientX:to.x,clientY:to.y});for(const fn of events.pointerup)fn({pointerId:id});await advance(.1);}
    await $('preview-home').onclick();await advance(.2);$('choice').onclick();
    await until(()=>body.dataset.chapter==='home-box'&&!$('home-interact').hidden);
    // Moving a box to a shelf must take time; the cap travels inside it.
@@ -206,6 +262,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    assert.equal(body.dataset.chapter,'home-rug-unroll');
    const rugStart=project(0,32,75);
    const rugTravel=Math.max(70,project(0,32,555).y-rugStart.y);
+   if(phoneHome)assert(rugStart.y+rugTravel*.25<context.innerHeight,'The manual half-unroll gesture must fit on screen');
    $('home-interact').onpointerdown({pointerId:101,button:0,currentTarget:$('home-interact'),clientX:rugStart.x,clientY:rugStart.y});
    for(const fn of events.pointermove)fn({pointerId:101,clientX:rugStart.x,clientY:rugStart.y+rugTravel*.25});
    await advance(.1);
@@ -247,9 +304,9 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    assert.equal(writes.get('Interior Cabinet Body').visible,true);
    assert.equal(shaderMaterials.get('Interior Cot Mattress').transparent,false,'The hidden find must stay opaque outside its cursor beam');
    $('home-find').onclick();await advance(5);
-   if(dragMode)await homeDragTo(112,project(-310,100,340),{x:project(-310,100,340).x-170,y:project(-310,100,340).y});else for(let i=0;i<5;i++)$('home-interact').onclick({detail:0});
+   if(dragMode){const q=project(-310,100,340);await homeDragTo(112,q,phoneHome?{x:q.x,y:q.y-170}:{x:q.x-170,y:q.y});}else for(let i=0;i<5;i++)$('home-interact').onclick({detail:0});
    assert.equal(body.dataset.chapter,'home-bed-clean');
-   if(dragMode){for(const x of [-510,-445,-380])for(const z of [90,260]){if(body.dataset.chapter!=='home-bed-clean')break;const q=project(x,109.4,z);await homeDragTo(113,{x:q.x-60,y:q.y},{x:q.x+60,y:q.y});}}else for(let i=0;i<16&&body.dataset.chapter==='home-bed-clean';i++)$('home-interact').onclick({detail:0});
+   if(dragMode){for(const x of [-510,-445,-380])for(const z of [90,260]){if(body.dataset.chapter!=='home-bed-clean')break;const q=project(x,109.4,z);await homeDragTo(113,{x:phoneHome?Math.max(1,q.x-60):q.x-60,y:q.y},{x:q.x+60,y:q.y});}}else for(let i=0;i<16&&body.dataset.chapter==='home-bed-clean';i++)$('home-interact').onclick({detail:0});
    assert.equal(body.dataset.chapter,'home-cushion');
    if(dragMode){await homeDragTo(119,project(-280,40,235),{x:1200,y:0});await advance(.4);assert.deepEqual({...writes.get('Interior Daybed Pillow').position},{x:165,y:40,z:80},'An invalid cushion drop must restore its state and mesh');}
    if(dragMode)await homeDragTo(114,project(-280,40,235),project(-445,132,-5));else $('home-interact').onclick({detail:0});await advance(.4);

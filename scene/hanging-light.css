@@ -8,4 +8,4 @@
 #switch[aria-pressed=true] span{transform:none}
 #switch:disabled{cursor:default;pointer-events:none}
 body[data-phase=lit] #hanging-light{opacity:1!important;mask-image:none!important}
-@media(max-width:600px){#hanging-light{left:80%;transform:translateX(-50%) scale(.78);transform-origin:top center}#switch{left:104px;top:0;width:44px;height:291px}}
+@media(max-width:600px){#hanging-light{left:80%;transform:translateX(-50%) scale(.78);transform-origin:top center}#switch{left:104px;top:0;width:62px;height:291px}#switch span{left:30px}}

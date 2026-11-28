@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400&display=swap');
-:root{--mx:50vw;--my:50vh;--ink:#e9e4d9;--font:'Space Mono',ui-monospace,monospace}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;font-family:var(--font);color:var(--ink)}[hidden]{display:none!important}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #d1bca0;outline-offset:5px}#air{position:fixed;inset:0;z-index:1;touch-action:none}#darkness{position:fixed;inset:0;z-index:4;background:#000000;pointer-events:none;transition:background 1.4s,opacity 1.5s}body[data-phase=appear] #darkness,body[data-phase=waking] #darkness,body[data-phase=name] #darkness,body[data-phase=greeting] #darkness{background:#000000}body[data-phase=search] #darkness{background:#000000;transition:none}body[data-phase=lit] #darkness{opacity:0}#wake{position:fixed;z-index:8;left:50%;top:51%;transform:translate(-50%,-50%);padding:15px 34px;min-height:48px;background:transparent;border:1px solid #c9c5b57a;border-radius:2px;color:#e9e4d9;font:13px var(--font);letter-spacing:.4px;opacity:0;transition:opacity 1s,background .3s;pointer-events:none}#wake.ready{opacity:1;pointer-events:auto}#wake:hover{background:#ddd4b710}#name-form{position:fixed;z-index:8;left:50%;bottom:max(8vh,76px);transform:translateX(-50%);width:min(360px,calc(100% - 44px));animation:arrive .8s both}label{display:block;text-align:center;font:20px/1.5 var(--font);margin-bottom:20px}.name-row{display:flex;border-bottom:1px solid #e9e4d970;gap:12px;padding-bottom:8px}input{min-width:0;flex:1;background:transparent;border:0;color:#e9e4d9;padding:12px 4px;font-size:16px;border-radius:0}input::placeholder{color:#a7a4a0}#name-form button{background:transparent;border:0;color:#d6c6af;padding:10px;min-height:44px;font-size:12px;white-space:nowrap}#dialogue{position:fixed;z-index:7;left:50%;bottom:max(8vh,80px);transform:translateX(-50%);width:min(440px,calc(100% - 48px));margin:0;text-align:center;color:#e9e4d9;font:clamp(16px,1.7vw,18px)/1.65 var(--font);white-space:pre-line;text-wrap:balance;pointer-events:none;text-shadow:0 2px 16px #0008}body[data-phase=lit] #dialogue{color:#e9e4d9;text-shadow:0 2px 16px #000;transition:color 1s}#spark{position:fixed;z-index:5;left:var(--mx);top:var(--my);width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,239,201,.23),rgba(255,239,201,.10) 32%,rgba(255,239,201,.025) 54%,transparent 72%);transform:translate(-50%,-50%);pointer-events:none}#spark:after{content:"";position:absolute;left:128px;top:128px;width:4px;height:4px;border-radius:50%;background:#fff6d4;box-shadow:0 0 18px 5px #fce6ad80}#objective{position:fixed;z-index:7;left:24px;top:max(24px,env(safe-area-inset-top));margin:0;color:#e9e4d9;font-size:13px;line-height:1.7;letter-spacing:.2px;pointer-events:none;animation:arrive 1s both}#objective span{display:block;margin-bottom:3px;color:#999892;font-size:9px;letter-spacing:1.5px}#error{position:fixed;z-index:9;inset:0;background:#000000;display:grid;place-content:center;text-align:center;color:#c9c2b6;font:16px/1.6 var(--font);padding:35px}#error button{background:transparent;border:1px solid #777;color:inherit;padding:12px;margin-top:15px}body[data-phase=search]{cursor:none}body[data-phase=search] button{cursor:none}@keyframes arrive{from{opacity:0}to{opacity:1}}@media(max-width:600px){#name-form{bottom:80px}#dialogue{bottom:82px;font-size:16px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+:root{--light-radius:130px;--mx:50vw;--my:50vh;--ink:#e9e4d9;--font:'Space Mono',ui-monospace,monospace}*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;font-family:var(--font);color:var(--ink)}[hidden]{display:none!important}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #d1bca0;outline-offset:5px}#air{position:fixed;inset:0;z-index:1;touch-action:none}#darkness{position:fixed;inset:0;z-index:4;background:#000000;pointer-events:none;transition:background 1.4s,opacity 1.5s}body[data-phase=appear] #darkness,body[data-phase=waking] #darkness,body[data-phase=name] #darkness,body[data-phase=greeting] #darkness{background:#000000}body[data-phase=search] #darkness{background:#000000;transition:none}body[data-phase=lit] #darkness{opacity:0}#wake{position:fixed;z-index:8;left:50%;top:51%;transform:translate(-50%,-50%);padding:15px 34px;min-height:48px;background:transparent;border:1px solid #c9c5b57a;border-radius:2px;color:#e9e4d9;font:13px var(--font);letter-spacing:.4px;opacity:0;transition:opacity 1s,background .3s;pointer-events:none}#wake.ready{opacity:1;pointer-events:auto}#wake:hover{background:#ddd4b710}#name-form{position:fixed;z-index:8;left:50%;bottom:max(8vh,76px);transform:translateX(-50%);width:min(360px,calc(100% - 44px));animation:arrive .8s both}label{display:block;text-align:center;font:20px/1.5 var(--font);margin-bottom:20px}.name-row{display:flex;border-bottom:1px solid #e9e4d970;gap:12px;padding-bottom:8px}input{min-width:0;flex:1;background:transparent;border:0;color:#e9e4d9;padding:12px 4px;font-size:16px;border-radius:0}input::placeholder{color:#a7a4a0}#name-form button{background:transparent;border:0;color:#d6c6af;padding:10px;min-height:44px;font-size:12px;white-space:nowrap}#dialogue{position:fixed;z-index:7;left:50%;bottom:max(8vh,80px);transform:translateX(-50%);width:min(440px,calc(100% - 48px));margin:0;text-align:center;color:#e9e4d9;font:clamp(16px,1.7vw,18px)/1.65 var(--font);white-space:pre-line;text-wrap:balance;pointer-events:none;text-shadow:0 2px 16px #0008}body[data-phase=lit] #dialogue{color:#e9e4d9;text-shadow:0 2px 16px #000;transition:color 1s}#spark{position:fixed;z-index:5;left:var(--mx);top:var(--my);width:calc(var(--light-radius)*2);height:calc(var(--light-radius)*2);border-radius:50%;background:radial-gradient(circle,rgba(255,239,201,.23),rgba(255,239,201,.10) 32%,rgba(255,239,201,.025) 54%,transparent 72%);transform:translate(-50%,-50%);pointer-events:none}#spark:after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;background:#fff6d4;box-shadow:0 0 18px 5px #fce6ad80}#objective{position:fixed;z-index:7;left:24px;top:max(24px,env(safe-area-inset-top));margin:0;color:#e9e4d9;font-size:13px;line-height:1.7;letter-spacing:.2px;pointer-events:none;animation:arrive 1s both}#objective span{display:block;margin-bottom:3px;color:#999892;font-size:9px;letter-spacing:1.5px}#error{position:fixed;z-index:9;inset:0;background:#000000;display:grid;place-content:center;text-align:center;color:#c9c2b6;font:16px/1.6 var(--font);padding:35px}#error button{background:transparent;border:1px solid #777;color:inherit;padding:12px;margin-top:15px}body[data-phase=search]{cursor:none}body[data-phase=search] button{cursor:none}@keyframes arrive{from{opacity:0}to{opacity:1}}@media(max-width:600px){#name-form{bottom:80px}#dialogue{bottom:82px;font-size:16px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 #seed,#soil,#pet,#five{position:fixed;z-index:6;padding:0;touch-action:none;background:none;border:0;transform:translate(-50%,-50%)}
 #seed{left:19%;top:72%;width:56px;height:56px;opacity:.12;transition:opacity .3s}
@@ -65,7 +65,7 @@ body[data-chapter^=collection-] #dialogue{top:max(11vh,70px);bottom:auto}
 #switch[aria-pressed=true] span{transform:none}
 #switch:disabled{cursor:default;pointer-events:none}
 body[data-phase=lit] #hanging-light{opacity:1!important;mask-image:none!important}
-@media(max-width:600px){#hanging-light{left:80%;transform:translateX(-50%) scale(.78);transform-origin:top center}#switch{left:104px;top:0;width:44px;height:291px}}
+@media(max-width:600px){#hanging-light{left:80%;transform:translateX(-50%) scale(.78);transform-origin:top center}#switch{left:104px;top:0;width:62px;height:291px}#switch span{left:30px}}
 
 #shelf-find,#shelf-clean,#shelf-book{position:fixed;z-index:8;padding:0;border:0;background:transparent;transform:translate(-50%,-50%);touch-action:none}
 #shelf-find{width:130px;height:160px;cursor:pointer}
@@ -95,6 +95,8 @@ body[data-shelf-wiping=true] #shelf-cloth{rotate:12deg;scale:.94}
 #preview-status{margin-top:12px!important}
 body[data-room-preview=true] #pet,body[data-room-preview=true] .arm-handle,body[data-room-preview=true] #collect-cap,body[data-room-preview=true] #shelf-book{display:none;pointer-events:none}
 
+@media(max-width:700px),(max-height:650px){#preview-menu{display:block;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));overscroll-behavior:contain}#preview-menu>div{width:min(100%,416px);margin:0 auto}#preview-stops{grid-template-columns:repeat(2,minmax(0,1fr))}#preview-menu button{min-height:48px;font-size:11px;padding:10px}#preview-actions{flex-wrap:wrap}}
+
 
 .home-hit{position:fixed;z-index:8;transform:translate(-50%,-50%);background:transparent;border:0;padding:0;min-width:48px;min-height:48px;touch-action:none;cursor:grab}
 .home-hit:active{cursor:grabbing}.home-hit:focus-visible{outline:1px solid #c3aa7580;outline-offset:4px;border-radius:6px}
@@ -106,6 +108,7 @@ body[data-home-dragging=true]{user-select:none;-webkit-user-select:none;cursor:g
 @media(max-width:600px){#home-choices{gap:8px}#home-choices button{padding:11px 12px;font-size:10px}}
 
 #resume{position:fixed;z-index:10;left:50%;top:51%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:14px}#resume button{min-height:48px;padding:14px 28px;background:#000;border:1px solid #c9c5b57a;border-radius:2px;color:var(--ink);font:13px var(--font)}#start-again{border-color:transparent!important;color:#999892!important;font-size:11px!important}
+@media(max-height:500px){#name-form,#nickname-form{bottom:max(16px,env(safe-area-inset-bottom))}#name-form label,#nickname-form label{font-size:16px;margin-bottom:8px}#dialogue{font-size:14px}#answers,#home-choices{bottom:max(12px,env(safe-area-inset-bottom))}}
 </style></head><body data-phase="boot">
 <div id="air" aria-hidden="true"></div><div id="hanging-light" aria-hidden="false" hidden>
 <button id="switch" type="button" aria-label="Pull the hanging light cord" aria-pressed="false" hidden><span></span></button>
@@ -214,6 +217,68 @@ function canDiscover(key,e){
 }
 function notifyHost(type,value){try{window.top?.postMessage({source:'milo-story',type,value},'*');}catch{}}
 let progressMuted=false,restoringProgress=false;
+// Portrait views stay inside the roof and follow the current task instead of
+// pulling the camera backwards. Projection and surface lighting share this camera.
+const portraitView=()=>innerHeight>innerWidth*1.12;
+const cursorRadius=()=>Math.max(58,Math.min(130,Math.min(innerWidth,innerHeight)*130/720));
+let mobilePan=0,mobilePanDrag=null,mobileViewChapter='',mobileCameraReady=false;
+function mobileCameraTarget(){
+ if(!portraitView())return {...interiorCamera};
+ if(homeStates()){
+   let focus=homeActor.x;
+   if(homeFind)focus=homeFind.point.x;
+   else if(chapter==='home-box'||chapter==='home-box-settle')focus=-80;
+   else if(chapter==='home-cover')focus=-300;
+   else if(chapter==='home-bed-clean')focus=-400;
+   else if(chapter==='home-cushion'||chapter==='home-cushion-settle')focus=-350;
+   else if(chapter==='home-blanket'||chapter==='home-blanket-settle')focus=-275;
+   else if(chapter==='home-connect'||chapter==='home-pull')focus=-230;
+   return {x:Math.max(-240,Math.min(320,focus+200+mobilePan)),y:420,z:Math.max(650,Math.min(1150,1100+homeActor.z*.55))};
+ }
+ if(roomPreview)return {x:Math.max(-240,Math.min(320,110+mobilePan)),y:420,z:1150};
+ if(shelfStates())return {x:110,y:420,z:1150};
+ return {x:230,y:420,z:1100};
+}
+function frameMobileView(dt=0,snap=false){
+ if(!roomCamera)return;
+ if(mobileViewChapter!==chapter){mobileViewChapter=chapter;mobilePan=0;}
+ if(!snap&&(homeDrag||armDrag||canDrag||collectionDrag||shelfWipe||turnDrag))return;
+ const target=mobileCameraTarget(),blend=snap||!mobileCameraReady?1:1-Math.exp(-dt*4);
+ for(const axis of ['x','y','z'])storyCamera[axis]+=(target[axis]-storyCamera[axis])*blend;
+ mobileCameraReady=true;update(roomCamera.id,{position:{...storyCamera}});
+}
+function groundInView(point,padding=48){
+ const p=screenPoint(point.x,point.y,point.z),x=Math.max(padding,Math.min(innerWidth-padding,p.x)),y=Math.max(85,Math.min(innerHeight-85,p.y));
+ if(x===p.x&&y===p.y)return {...point};
+ const r=cameraRay(x,y),depth=(point.y-storyCamera.y)/r.y;
+ return Number.isFinite(depth)&&depth>0?{x:storyCamera.x+depth*r.x,y:point.y,z:storyCamera.z+depth*r.z}:{...point};
+}
+function layoutCollectionFinds(){
+ if(chapter==='collection-find')capAt=groundInView({x:-235,y:5,z:100});
+ if(chapter==='collection-box-find')boxAt=groundInView({x:-230,y:0,z:70},58);
+}
+function updateLightSize(){document.documentElement.style.setProperty('--light-radius',cursorRadius()+'px');}
+function cancelMobilePan(e={}){
+ if(!mobilePanDrag||(e.pointerId!==undefined&&e.pointerId!==mobilePanDrag.id))return;
+ try{mobilePanDrag.el.releasePointerCapture?.(mobilePanDrag.id);}catch{}mobilePanDrag=null;
+}
+// Drag empty floor to look around the finished home. Object drags keep ownership.
+$('air').onpointerdown=e=>{
+ if(e.pointerType!=='touch'||e.isPrimary===false||(!roomPreview&&chapter!=='home-quiet')||!portraitView())return;
+ mobilePanDrag={id:e.pointerId,x:e.clientX,from:mobilePan,el:e.currentTarget};e.currentTarget.setPointerCapture?.(e.pointerId);
+};
+window.addEventListener('pointermove',e=>{
+ if(!mobilePanDrag||e.pointerId!==mobilePanDrag.id)return;
+ mobilePan=Math.max(-70,Math.min(455,mobilePanDrag.from+(mobilePanDrag.x-e.clientX)*1.35));
+});
+window.addEventListener('pointerup',cancelMobilePan);window.addEventListener('pointercancel',cancelMobilePan);window.addEventListener('blur',()=>cancelMobilePan());
+function resizeMobileLayout(){
+ // An orientation change ends the old gesture before changing its projection.
+ releaseArm({});releaseTurn({});releaseCan({type:'pointercancel'});releaseCollectionDrag({},true);releaseShelf({});releaseHomeDrag({},true);releaseLamp({},true);cancelMobilePan();
+ mobilePan=0;frameMobileView(0,true);pointerX=Math.max(0,Math.min(innerWidth,pointerX));pointerY=Math.max(0,Math.min(innerHeight,pointerY));
+ updateLightSize();layoutCollectionFinds();layoutChapter();layoutCanHome();layoutShelfSearch();if(shelfReady)layoutShelfBook();
+}
+
 
 const setTimeout=setStoryTimeout,clearTimeout=clearStoryTimeout;
 $('retry').onclick=()=>{if(window.top&&window.top!==window)notifyHost('retry');else location.reload();};
@@ -259,8 +324,9 @@ function askName(){setPhase('name');$('name-form').hidden=false;$('visitor-name'
 function search(){setPhase('search');$('objective').hidden=false;$('switch').hidden=false;$('hanging-light').hidden=false;$('spark').hidden=false;}
 $('wake').onclick=()=>{if(phase==='boot'){hideWake();setPhase('appear');setTimeout(wakeButton,1500);}else if(phase==='appear'){hideWake();setPhase('waking');}};
 $('name-form').onsubmit=e=>{e.preventDefault();visitor=$('visitor-name').value.trim();if(!visitor){$('visitor-name').value='';$('visitor-name').focus();return;}visitor=visitor.slice(0,32);$('name-form').hidden=true;setPhase('greeting');speak('Hello, '+visitor+'.',()=>{speak('Finally, I’ve been alone here for a while.\nIt’s kind of dark.',search);});};
-function pointer(x,y){document.documentElement.style.setProperty('--mx',x+'px');document.documentElement.style.setProperty('--my',y+'px');if(phase==='search'){const r=$('hanging-light').getBoundingClientRect();$('hanging-light').style.opacity='1';$('hanging-light').style.maskImage=`radial-gradient(circle at ${x-r.left}px ${y-r.top}px,#000 16px,#0009 65px,transparent 130px)`;}}
-window.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){gazeActive=true;gazeX=e.clientX;gazeY=e.clientY;}pointer(e.clientX,e.clientY);});window.addEventListener('pointerdown',e=>pointer(e.clientX,e.clientY));
+function pointer(x,y){document.documentElement.style.setProperty('--mx',x+'px');document.documentElement.style.setProperty('--my',y+'px');if(phase==='search'){const r=$('hanging-light').getBoundingClientRect();$('hanging-light').style.opacity='1';$('hanging-light').style.maskImage=`radial-gradient(circle at ${x-r.left}px ${y-r.top}px,#000 ${cursorRadius()*.12}px,#0009 ${cursorRadius()*.5}px,transparent ${cursorRadius()}px)`;}}
+function trackPointer(e){if(e.isPrimary===false)return;gazeActive=true;gazeX=e.clientX;gazeY=e.clientY;pointer(e.clientX,e.clientY);}
+window.addEventListener('pointermove',trackPointer);window.addEventListener('pointerdown',trackPointer);
 $('switch').onfocus=()=>{if(phase==='search'){const r=$('switch').getBoundingClientRect();pointer(r.left+r.width/2,r.top+r.height/2);}};
 // A deliberate downward tug turns on the hanging lamp. Enter/Space retain
 // the button's native accessible activation; a mouse click alone is not a tug.
@@ -274,7 +340,7 @@ function turnOnLamp(){
 }
 $('switch').onclick=e=>{if(!e||e.detail===0)turnOnLamp();};
 $('switch').onpointerdown=e=>{
- if(phase!=='search'||e.button>0)return;
+ if(phase!=='search'||e.button>0||e.isPrimary===false||lampPull)return;
  lampPull={id:e.pointerId,y:e.clientY,distance:0,el:e.currentTarget};
  $('hanging-light').dataset.pulling='true';e.currentTarget.setPointerCapture?.(e.pointerId);
 };
@@ -304,7 +370,7 @@ const findClay={
  'Blue Cap Enamel':['#789bb5',.76],'Box Folded Tape':['#d3a095',.74]
 };
 async function prepareSearchLight(root,meshes,options={}){
- const state={active:null,pointer:null,viewport:null,camera:null,warmth:null,opacity:null,ready:false};searchLights.set(root.id,state);
+ const state={active:null,pointer:null,viewport:null,camera:null,radii:null,warmth:null,opacity:null,ready:false};searchLights.set(root.id,state);
  try{
    if(!spline.createCustomMaterial||!spline.setMaterial)throw new Error('Surface shaders unavailable');
    // Shared by this find's pieces; changing these values never sends mesh edits.
@@ -317,7 +383,7 @@ async function prepareSearchLight(root,meshes,options={}){
          state.active=tsl.uniform(0);state.warmth=tsl.uniform(0);
          if(options.fade)state.opacity=tsl.uniform(1);
          state.pointer=tsl.uniform(new three.Vector2(0,0));
-         state.viewport=tsl.uniform(new three.Vector2(innerWidth,innerHeight));
+         state.viewport=tsl.uniform(new three.Vector2(innerWidth,innerHeight));state.radii=tsl.uniform(new three.Vector2(cursorRadius()*16/130,cursorRadius()));
          state.camera=tsl.uniform(new three.Vector3(storyCamera.x,storyCamera.y,storyCamera.z));
        }
        // The same fixed camera projection as screenPoint, evaluated at EVERY
@@ -332,7 +398,7 @@ async function prepareSearchLight(root,meshes,options={}){
        const sx=xx.mul(Math.cos(c)).add(yy.mul(Math.sin(c))).mul(f).div(depth).add(state.viewport.x.mul(.5));
        const sy=xx.mul(-Math.sin(c)).add(yy.mul(Math.cos(c))).mul(f).div(depth).negate().add(state.viewport.y.mul(.5));
        const distance=tsl.vec2(sx,sy).sub(state.pointer).length();
-       const beam=tsl.float(1).sub(tsl.smoothstep(16,130,distance)).pow(1.5);
+       const beam=tsl.float(1).sub(tsl.smoothstep(state.radii.x,state.radii.y,distance)).pow(1.5);
        const illumination=tsl.mix(tsl.float(1),beam,state.active);
        // Matte clay with a broad front/overhead key. Apply the beam to the
        // final colour so ambient light and specular can't reveal unlit parts.
@@ -358,7 +424,7 @@ function driveSearchLight(root,point,focused){
  if(!state?.ready)return false;
  state.active.value=focused?0:1;
  state.pointer.value.set(pointerX,pointerY);
- state.viewport.value.set(innerWidth,innerHeight);
+ state.viewport.value.set(innerWidth,innerHeight);state.radii.value.set(cursorRadius()*16/130,cursorRadius());
  state.camera.value.set(storyCamera.x,storyCamera.y,storyCamera.z);
  return true;
 }
@@ -392,7 +458,7 @@ function place(el,p){el.style.left=p.x+'px';el.style.top=p.y+'px';}
 function layoutChapter(){
  const down=['resting','end'].includes(chapter)?82:0;
  place($('pet'),screenPoint(0,310-down,80));place($('five'),screenPoint(88,110-down,45));
- const p=screenPoint(145,4,75);place($('soil'),p);place($('growth'),{x:p.x,y:p.y+45});placeSeed();
+ const p=screenPoint(145,4,75);place($('soil'),p);const width=Math.min(140,innerWidth-40);$('growth').style.width=width+'px';place($('growth'),{x:Math.max(20+width/2,Math.min(innerWidth-20-width/2,p.x)),y:Math.min(innerHeight-35,p.y+45)});placeSeed();
 }
 window.addEventListener('resize',layoutChapter);
 // The assets are authored meshes in the Spline file, not runtime primitives.
@@ -406,23 +472,23 @@ function cameraRay(x,y){
 }
 function positionSeed(x,y,carrying=false){
  if(!seedModel)return;
- const r=cameraRay(x,y),depth=carrying?420:(7-420)/r.y;
+ const r=cameraRay(x,y),depth=carrying?420:(7-storyCamera.y)/r.y;
  const f=innerHeight/(2*Math.tan(45*Math.PI/360)),size=18*depth/(f*26);
- update(seedModel.id,{position:{x:200+depth*r.x,y:420+depth*r.y,z:1100+depth*r.z},scale:{x:size,y:size,z:size}});
+ update(seedModel.id,{position:{x:storyCamera.x+depth*r.x,y:storyCamera.y+depth*r.y,z:storyCamera.z+depth*r.z},scale:{x:size,y:size,z:size}});
 }
 function seedBrightness(amount){if(seedShell)update(seedShell.id,{material:{alpha:amount*100}});}
-window.addEventListener('pointermove',()=>{revealFocus='';});
+window.addEventListener('pointermove',e=>{if(e.isPrimary!==false)revealFocus='';});
 function revealFoundObject(key,root,meshes,point){
  if(!root)return 0;
- const distance=regionDistance(key,pointerX,pointerY,point),focused=revealFocus===key;
- findRegions.set(key,{...findRegions.get(key),point,revealed:focused||distance<95});
+ const distance=regionDistance(key,pointerX,pointerY,point),focused=revealFocus===key,radius=cursorRadius(),core=radius*16/130;
+ findRegions.set(key,{...findRegions.get(key),point,revealed:focused||distance<radius*.73});
  if(driveSearchLight(root,point,focused)){
    // Cull only well beyond the beam plus the object's footprint. The shader
    // is already completely black here, so this never exposes a silhouette.
-   update(root.id,{visible:focused||distance<260});
-   return focused?1:Math.pow(1-ease(clamp((distance-16)/114)),1.5);
+   update(root.id,{visible:focused||distance<radius+130});
+   return focused?1:Math.pow(1-ease(clamp((distance-core)/(radius-core))),1.5);
  }
- const amount=focused?.85:.75*Math.pow(clamp(1-distance/130),1.6);
+ const amount=focused?.85:.75*Math.pow(clamp(1-distance/radius),1.6);
  update(root.id,{visible:amount>.005});
  for(const mesh of meshes)if(mesh)update(mesh.id,{material:{alpha:amount*100}});
  return amount;
@@ -535,8 +601,8 @@ function chapterPointer(x,y){
  if(chapter==='carrying'){place($('seed'),{x:x+14,y:y-12});placeSeed();}
  if(lightPinned&&chapter==='growing'&&!coarse){const p=screenPoint(145,4,75);if(Math.hypot(x-p.x,y-p.y)>90){lightPinned=false;$('soil').setAttribute('aria-pressed','false');}}
 }
-window.addEventListener('pointermove',e=>chapterPointer(e.clientX,e.clientY));
-window.addEventListener('pointerdown',e=>chapterPointer(e.clientX,e.clientY));
+window.addEventListener('pointermove',e=>{if(e.isPrimary!==false)chapterPointer(e.clientX,e.clientY);});
+window.addEventListener('pointerdown',e=>{if(e.isPrimary!==false)chapterPointer(e.clientX,e.clientY);});
 function chapterTick(now){
  const dt=lastFrame?Math.min(.05,(now-lastFrame)/1000):0;lastFrame=now;
  if(document.hidden)return;chapterTime+=dt;chapterTwoTick(now);
@@ -635,7 +701,7 @@ function refreshArmTargets(p){
 }
 function ignoreArmClick(){return chapterTime<suppressArmClickUntil;}
 function startArm(e,side){
- if(!freeArms()||e.button>0||armDrag)return;
+ if(!freeArms()||e.button>0||e.isPrimary===false||armDrag)return;
  const p=lastPose;if(!p)return;
  const shoulder=bodyScreen(side==='right'?66:-66,204+p.bodyY,0);
  armDrag={side,id:e.pointerId,x:e.clientX,y:e.clientY,base:side==='right'?p.rightZ:p.leftZ,
@@ -702,7 +768,7 @@ function beginNaming(){
  }));
 }
 $('turn-milo').onpointerdown=e=>{
- if(chapter!=='name-search'||e.button>0)return;
+ if(chapter!=='name-search'||e.button>0||e.isPrimary===false||turnDrag)return;
  turnDrag={id:e.pointerId,x:e.clientX,base:yawTarget,el:e.currentTarget};
  e.currentTarget.setPointerCapture?.(e.pointerId);
 };
@@ -825,7 +891,7 @@ function giveCan(){
 }
 $('water-hand').onclick=giveCan;
 $('water-can').onpointerdown=e=>{
- if(e.button>0||!['water-find','water-carry','water-aim'].includes(chapter))return;
+ if(e.button>0||e.isPrimary===false||canDrag||!['water-find','water-carry','water-aim'].includes(chapter))return;
  if(chapter==='water-find'&&!canDiscover('can',e))return;
  canDrag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:waterTarget,moved:false,el:e.currentTarget};e.currentTarget.setPointerCapture?.(e.pointerId);
 };
@@ -954,7 +1020,7 @@ function returnMoth(){
 }
 function chapterTwoTick(now){
  const dt=twoLastFrame?Math.min(.05,(now-twoLastFrame)/1000):0;twoLastFrame=now;
- if(document.hidden)return;
+ if(document.hidden)return;frameMobileView(dt);layoutCollectionFinds();
  yaw+=(yawTarget-yaw)*(1-Math.exp(-dt*(wateringStates()?3.5:9)));
  if(Math.abs(yaw-yawTarget)<.001)yaw=yawTarget;
  update(parts.Robot.id,{rotation:{y:yaw}});
@@ -1040,7 +1106,7 @@ async function beginCollection(){
  if(chapter!=='garden-end')return;await collectionBoot;
  if(!collectionReady){speak('I thought I saw something.',()=>choice('Try again',()=>location.reload()));return;}
  enter('collection-find');reaction='';$('pet').hidden=true;$('five').hidden=true;$('choice').hidden=true;
- $('spark').hidden=false;$('collect-cap').hidden=false;capAt={x:-235,y:5,z:100};
+ $('spark').hidden=false;$('collect-cap').hidden=false;capAt=groundInView({x:-235,y:5,z:100});
  revealFoundObject('cap',blueCap,[capEnamel],screenPoint(capAt.x,capAt.y,capAt.z));
  objective('Find what '+chosenName+' sees');
  speak('Something over there.');
@@ -1065,7 +1131,7 @@ function giveKeepsake(){
 }
 function keepKeepsake(){
  if(chapter!=='collection-notice')return;
- enter('collection-box-find');collectionHappyAt=chapterTime;$('spark').hidden=false;$('collect-box').hidden=false;
+ enter('collection-box-find');layoutCollectionFinds();collectionHappyAt=chapterTime;$('spark').hidden=false;$('collect-box').hidden=false;
  revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));objective('Find somewhere to keep it safe');
  speak('I’d like to keep this one.');
 }
@@ -1112,13 +1178,14 @@ $('collect-box').onclick=e=>{if(chapter==='home-quiet'){homeComment('I like know
 $('collect-place').onclick=()=>{if(chapter==='collection-put-carry')storeCapInBox();else placeKeepsakeBox();};
 function startCollectionDrag(e,kind){
  const available=kind==='cap'?['collection-find','collection-carry','collection-offer','collection-put-carry']:['collection-box-find','collection-box-carry'];
- if(e.button>0||!available.includes(chapter))return;
+ if(e.button>0||e.isPrimary===false||collectionDrag||!available.includes(chapter))return;
  if(chapter==='collection-find'&&!canDiscover('cap',e)||chapter==='collection-box-find'&&!canDiscover('box',e))return;
  collectionDrag={kind,toBox:kind==='cap'&&['collection-offer','collection-put-carry'].includes(chapter),id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,el:e.currentTarget};e.currentTarget.setPointerCapture?.(e.pointerId);
 }
 $('collect-cap').onpointerdown=e=>startCollectionDrag(e,'cap');
 $('collect-box').onpointerdown=e=>startCollectionDrag(e,'box');
 window.addEventListener('pointermove',e=>{
+ if(e.isPrimary===false)return;
  const d=collectionDrag;
  if(d&&e.pointerId===d.id){
    if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;
@@ -1138,9 +1205,9 @@ function releaseCollectionDrag(e,cancelled=false){
  else if(d.toBox){
    capHeld=true;enter('collection-offer');$('collect-place').hidden=true;objective('Put the cap in the box');
  }else if(d.kind==='cap'){
-   enter('collection-find');capAt={x:-235,y:5,z:100};$('collect-hand').hidden=true;objective('Find what '+chosenName+' sees');
+   enter('collection-find');capAt=groundInView({x:-235,y:5,z:100});$('collect-hand').hidden=true;objective('Find what '+chosenName+' sees');
  }else{
-   enter('collection-box-find');boxAt={x:-230,y:0,z:70};$('collect-place').hidden=true;objective('Find somewhere to keep it safe');
+   enter('collection-box-find');boxAt=groundInView({x:-230,y:0,z:70},58);$('collect-place').hidden=true;objective('Find somewhere to keep it safe');
  }
 }
 window.addEventListener('pointerup',e=>releaseCollectionDrag(e));
@@ -1294,10 +1361,7 @@ let shelfMeshes=[],shelfDust=[],shelfAt={x:-235,y:0,z:-30},shelfScale=homeLayout
 let shelfWipe=null,shelfFirstWipe=false,shelfKeyboardRow=0;
 const shelfHome={...homeLayout.shelf.position},shelfYaw=homeLayout.shelf.yaw;
 const shelfStates=()=>chapter.startsWith('shelf-');
-function shelfHomePosition(){
- const foot=screenPoint(shelfHome.x,0,shelfHome.z);
- return foot.x<90?pointAtHeight(90,foot.y,0):{...shelfHome};
-}
+function shelfHomePosition(){return {...shelfHome};}
 function shelfPoint(x,y,z){
  const q=rotateVector({x:x*shelfScale,y:y*shelfScale,z:z*shelfScale},0,shelfYaw,0);
  return screenPoint(shelfAt.x+q.x,shelfAt.y+q.y,shelfAt.z+q.z);
@@ -1392,7 +1456,7 @@ function finishShelfCleaning(){
  speak('There’s a book already.',()=>speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();}));
 }
 $('shelf-clean').onpointerdown=e=>{
- if(e.button>0||chapter!=='shelf-cleaning')return;
+ if(e.button>0||e.isPrimary===false||shelfWipe||chapter!=='shelf-cleaning')return;
  e.currentTarget.setPointerCapture?.(e.pointerId);showShelfCloth(e.clientX,e.clientY);
  shelfWipe={id:e.pointerId,x:e.clientX,y:e.clientY,el:e.currentTarget};document.body.dataset.shelfWiping='true';
 };
@@ -1403,6 +1467,7 @@ $('shelf-clean').onkeydown=e=>{
  if(dust){const p=shelfPoint(dust.point.x,dust.point.y,dust.point.z);showShelfCloth(p.x,p.y);after(.5,()=>{if(!shelfWipe)$('shelf-cloth').hidden=true;});wipeShelf({x:p.x-24,y:p.y},{x:p.x+24,y:p.y});}
 };
 window.addEventListener('pointermove',e=>{
+ if(e.isPrimary===false)return;
  if(chapter==='shelf-cleaning'){
    const top=shelfPoint(0,104,0),bottom=shelfPoint(0,0,0),left=shelfPoint(-60,48,0),right=shelfPoint(60,48,0);
    const over=e.clientX>left.x-12&&e.clientX<right.x+12&&e.clientY>top.y-12&&e.clientY<bottom.y+12;
@@ -1618,17 +1683,10 @@ async function resetHomeStory(){
  homeWrite('Interior Slippers',{position:{x:0,y:0,z:0}});
  homeWrite('Home Garland Pull',{scale:{x:1,y:1,z:1}});
 }
-function resizeHomeView(){
- if(!homeStates())return;
- const scale=Math.max(1,innerHeight/innerWidth*1.4);
- Object.assign(storyCamera,{x:200*scale,y:180+240*scale,z:1100*scale});
- update(roomCamera.id,{position:{...storyCamera}});
-}
-window.addEventListener('resize',resizeHomeView);
 function homeStep(stage){
  finishHomeReturn();
  if(homeDrag){try{homeDrag.el.releasePointerCapture?.(homeDrag.id);}catch{}homeSuppressUntil=storyNow()+300;}
- enter(stage);resizeHomeView();homeProgress=0;homeFind=null;$('home-find').hidden=true;$('home-interact').hidden=true;$('home-place').hidden=true;$('home-choices').hidden=true;$('home-blanket').hidden=true;clearShelfFeedback();$('home-interact').disabled=false;
+ enter(stage);homeProgress=0;homeFind=null;$('home-find').hidden=true;$('home-interact').hidden=true;$('home-place').hidden=true;$('home-choices').hidden=true;$('home-blanket').hidden=true;clearShelfFeedback();$('home-interact').disabled=false;
  homeDrag=null;document.body.dataset.homeDragging='false';$('collect-cap').hidden=true;$('shelf-book').hidden=true;$('choice').hidden=true;$('pet').hidden=true;$('five').hidden=true;
 }
 function homeAim(angle){yawTarget=yaw+(((angle-yaw)%360+540)%360-180);}
@@ -1794,7 +1852,7 @@ $('home-interact').onkeydown=e=>{
  if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();activateHomeTask();}
 };
 $('home-interact').onpointerdown=e=>{
- if(e.button>0||!homeStates()||homeMove)return;
+ if(e.button>0||e.isPrimary===false||homeDrag||!homeStates()||homeMove)return;
  // A fresh tap may activate these buttons; releases from an older drag may not.
  if(['home-lamp-switch','home-quiet'].includes(chapter)){homeSuppressUntil=0;return;}
  if(!['home-box','home-rug-unroll','home-cover','home-bed-clean','home-cushion','home-blanket','home-connect','home-pull','home-lamp-hold'].includes(chapter))return;
@@ -2115,7 +2173,9 @@ $('continue-story').onclick=async()=>{
 $('start-again').onclick=()=>{clearProgress();$('resume').hidden=true;progressMuted=false;wakeButton();};
 // The first-party website supplies a fallback for opaque / blocked iframe storage.
 window.addEventListener('message',event=>{
- if(event.source!==window.top||event.data?.source!=='milo-host'||event.data.type!=='progress')return;
+ if(event.source!==window.top||event.data?.source!=='milo-host')return;
+ if(event.data.type==='open-preview'){openPreview();return;}
+ if(event.data.type!=='progress')return;
  const value=event.data.value;
  if(value?.version===1&&progressStops.has(value.stop)){
    hostProgress={version:1,stop:value.stop,visitor:typeof value.visitor==='string'?value.visitor.slice(0,32):'',name:typeof value.name==='string'?value.name.slice(0,24):'Milo',rug:value.rug===0?0:-7,blanket:value.blanket==='lap'?'lap':'bed'};
@@ -2146,7 +2206,7 @@ let previewBusy=false;
 async function resetPreview(){
  await Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]);
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
- clearTimeout(typing);storyTimers.clear();$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
+ clearTimeout(typing);storyTimers.clear();cancelMobilePan();mobilePan=0;mobileCameraReady=false;$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
  releaseArm({});releaseTurn({});releaseCan({type:'pointercancel'});releaseCollectionDrag({},true);releaseShelf({},true);clearShelfFeedback();releaseHomeDrag({},true);await resetHomeStory();
  // Release handlers may schedule a return gesture; discard those too.
  tasks.length=0;enter('waiting');setPhase('boot');armDrag=null;turnDrag=null;canDrag=null;collectionDrag=null;shelfWipe=null;
@@ -2182,7 +2242,7 @@ async function requestPreview(stop){
  if(previewBusy)return;previewBusy=true;progressMuted=true;
  try{
    await resetPreview();
-   if(stop)await startPreview(stop);else{visitor='';clearProgress();progressMuted=false;wakeButton();}
+   if(stop){await startPreview(stop);frameMobileView(0,true);layoutCollectionFinds();layoutChapter();}else{visitor='';clearProgress();progressMuted=false;wakeButton();}
    $('preview-menu').hidden=true;
  }catch(error){console.error('Chapter preview:',error);$('preview-status').textContent='The scene could not jump. Try again once it has loaded.';}
  finally{previewBusy=false;}
@@ -2237,6 +2297,8 @@ async function startPreview(stop){
  }
 }
 
+window.addEventListener('resize',resizeMobileLayout);
+updateLightSize();
 requestAnimationFrame(tick);
 Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]).then(()=>{
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady||!homeReady)throw new Error('Story assets did not load');

@@ -166,17 +166,10 @@ async function resetHomeStory(){
  homeWrite('Interior Slippers',{position:{x:0,y:0,z:0}});
  homeWrite('Home Garland Pull',{scale:{x:1,y:1,z:1}});
 }
-function resizeHomeView(){
- if(!homeStates())return;
- const scale=Math.max(1,innerHeight/innerWidth*1.4);
- Object.assign(storyCamera,{x:200*scale,y:180+240*scale,z:1100*scale});
- update(roomCamera.id,{position:{...storyCamera}});
-}
-window.addEventListener('resize',resizeHomeView);
 function homeStep(stage){
  finishHomeReturn();
  if(homeDrag){try{homeDrag.el.releasePointerCapture?.(homeDrag.id);}catch{}homeSuppressUntil=storyNow()+300;}
- enter(stage);resizeHomeView();homeProgress=0;homeFind=null;$('home-find').hidden=true;$('home-interact').hidden=true;$('home-place').hidden=true;$('home-choices').hidden=true;$('home-blanket').hidden=true;clearShelfFeedback();$('home-interact').disabled=false;
+ enter(stage);homeProgress=0;homeFind=null;$('home-find').hidden=true;$('home-interact').hidden=true;$('home-place').hidden=true;$('home-choices').hidden=true;$('home-blanket').hidden=true;clearShelfFeedback();$('home-interact').disabled=false;
  homeDrag=null;document.body.dataset.homeDragging='false';$('collect-cap').hidden=true;$('shelf-book').hidden=true;$('choice').hidden=true;$('pet').hidden=true;$('five').hidden=true;
 }
 function homeAim(angle){yawTarget=yaw+(((angle-yaw)%360+540)%360-180);}
@@ -342,7 +335,7 @@ $('home-interact').onkeydown=e=>{
  if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key)){e.preventDefault();activateHomeTask();}
 };
 $('home-interact').onpointerdown=e=>{
- if(e.button>0||!homeStates()||homeMove)return;
+ if(e.button>0||e.isPrimary===false||homeDrag||!homeStates()||homeMove)return;
  // A fresh tap may activate these buttons; releases from an older drag may not.
  if(['home-lamp-switch','home-quiet'].includes(chapter)){homeSuppressUntil=0;return;}
  if(!['home-box','home-rug-unroll','home-cover','home-bed-clean','home-cushion','home-blanket','home-connect','home-pull','home-lamp-hold'].includes(chapter))return;

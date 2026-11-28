@@ -36,7 +36,7 @@ function refreshArmTargets(p){
 }
 function ignoreArmClick(){return chapterTime<suppressArmClickUntil;}
 function startArm(e,side){
- if(!freeArms()||e.button>0||armDrag)return;
+ if(!freeArms()||e.button>0||e.isPrimary===false||armDrag)return;
  const p=lastPose;if(!p)return;
  const shoulder=bodyScreen(side==='right'?66:-66,204+p.bodyY,0);
  armDrag={side,id:e.pointerId,x:e.clientX,y:e.clientY,base:side==='right'?p.rightZ:p.leftZ,
@@ -103,7 +103,7 @@ function beginNaming(){
  }));
 }
 $('turn-milo').onpointerdown=e=>{
- if(chapter!=='name-search'||e.button>0)return;
+ if(chapter!=='name-search'||e.button>0||e.isPrimary===false||turnDrag)return;
  turnDrag={id:e.pointerId,x:e.clientX,base:yawTarget,el:e.currentTarget};
  e.currentTarget.setPointerCapture?.(e.pointerId);
 };
@@ -226,7 +226,7 @@ function giveCan(){
 }
 $('water-hand').onclick=giveCan;
 $('water-can').onpointerdown=e=>{
- if(e.button>0||!['water-find','water-carry','water-aim'].includes(chapter))return;
+ if(e.button>0||e.isPrimary===false||canDrag||!['water-find','water-carry','water-aim'].includes(chapter))return;
  if(chapter==='water-find'&&!canDiscover('can',e))return;
  canDrag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:waterTarget,moved:false,el:e.currentTarget};e.currentTarget.setPointerCapture?.(e.pointerId);
 };
@@ -355,7 +355,7 @@ function returnMoth(){
 }
 function chapterTwoTick(now){
  const dt=twoLastFrame?Math.min(.05,(now-twoLastFrame)/1000):0;twoLastFrame=now;
- if(document.hidden)return;
+ if(document.hidden)return;frameMobileView(dt);layoutCollectionFinds();
  yaw+=(yawTarget-yaw)*(1-Math.exp(-dt*(wateringStates()?3.5:9)));
  if(Math.abs(yaw-yawTarget)<.001)yaw=yawTarget;
  update(parts.Robot.id,{rotation:{y:yaw}});

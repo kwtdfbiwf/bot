@@ -4,10 +4,7 @@ let shelfMeshes=[],shelfDust=[],shelfAt={x:-235,y:0,z:-30},shelfScale=homeLayout
 let shelfWipe=null,shelfFirstWipe=false,shelfKeyboardRow=0;
 const shelfHome={...homeLayout.shelf.position},shelfYaw=homeLayout.shelf.yaw;
 const shelfStates=()=>chapter.startsWith('shelf-');
-function shelfHomePosition(){
- const foot=screenPoint(shelfHome.x,0,shelfHome.z);
- return foot.x<90?pointAtHeight(90,foot.y,0):{...shelfHome};
-}
+function shelfHomePosition(){return {...shelfHome};}
 function shelfPoint(x,y,z){
  const q=rotateVector({x:x*shelfScale,y:y*shelfScale,z:z*shelfScale},0,shelfYaw,0);
  return screenPoint(shelfAt.x+q.x,shelfAt.y+q.y,shelfAt.z+q.z);
@@ -102,7 +99,7 @@ function finishShelfCleaning(){
  speak('There’s a book already.',()=>speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();}));
 }
 $('shelf-clean').onpointerdown=e=>{
- if(e.button>0||chapter!=='shelf-cleaning')return;
+ if(e.button>0||e.isPrimary===false||shelfWipe||chapter!=='shelf-cleaning')return;
  e.currentTarget.setPointerCapture?.(e.pointerId);showShelfCloth(e.clientX,e.clientY);
  shelfWipe={id:e.pointerId,x:e.clientX,y:e.clientY,el:e.currentTarget};document.body.dataset.shelfWiping='true';
 };
@@ -113,6 +110,7 @@ $('shelf-clean').onkeydown=e=>{
  if(dust){const p=shelfPoint(dust.point.x,dust.point.y,dust.point.z);showShelfCloth(p.x,p.y);after(.5,()=>{if(!shelfWipe)$('shelf-cloth').hidden=true;});wipeShelf({x:p.x-24,y:p.y},{x:p.x+24,y:p.y});}
 };
 window.addEventListener('pointermove',e=>{
+ if(e.isPrimary===false)return;
  if(chapter==='shelf-cleaning'){
    const top=shelfPoint(0,104,0),bottom=shelfPoint(0,0,0),left=shelfPoint(-60,48,0),right=shelfPoint(60,48,0);
    const over=e.clientX>left.x-12&&e.clientX<right.x+12&&e.clientY>top.y-12&&e.clientY<bottom.y+12;
