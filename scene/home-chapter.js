@@ -64,7 +64,7 @@ async function prepareHome(){
  for(let i=0;i<6;i++)homeSeatDust.push({object:await homeObject('Home Seat Dust '+i),point:homeSeatDustPoints[i],clean:0});
  for(const key of ['thread','roll','cable','lamp','bed','blanket','connector']){
    const pack=homePacks[key],colors={};
-   for(const m of pack.meshes)colors[m.name]=[/Brass|Stem|Binding|Socket|Connector|Plug/.test(m.name)?'#ad7840':/Cable/.test(m.name)?'#50402b':key==='roll'?'#929078':key==='blanket'?'#a88169':'#c6b49c'];
+   for(const m of pack.meshes)colors[m.name]=[/Brass|Stem|Binding|Socket|Connector|Plug/.test(m.name)?'#ad7840':/Cable/.test(m.name)?'#50402b':key==='thread'?'#b26b58':key==='roll'?'#a4443d':key==='blanket'?'#a88169':'#c6b49c'];
    await prepareSearchLight(pack.root,key==='lamp'?pack.meshes.filter(m=>m.name!=='Interior Lamp Bulb'):pack.meshes,{colors,textured:key==='thread'?[]:pack.meshes.filter(m=>m.name!=='Home Blanket Draped Cloth').map(m=>m.name),warm:key==='lamp'?['Interior Lamp Shade','Interior Shade Top']:[],fade:key==='roll'});
  }
  if(spline.createCustomMaterial&&spline.setMaterial){
@@ -81,8 +81,13 @@ async function prepareHome(){
        const lampPool=tsl.float(1).sub(tsl.smoothstep(80,440,floorPoint.sub(tsl.vec2(-77,-560)).length())).mul(homeFloorLamp).mul(.65);
        const garlandPool=tsl.float(1).sub(tsl.smoothstep(200,1250,floorPoint.sub(tsl.vec2(0,-180)).length())).mul(homeFloorGarland).mul(.38);
        const illumination=fade.mul(.22).max(contact).add(lampPool).add(garlandPool);
-       const base=tsl.vec3(.39,.3,.21),albedo=wood?.texture?tsl.mix(base,tsl.texture(wood.texture,tsl.uv()).rgb,tsl.float(.16)):base;
-       m.colorNode=albedo.mul(illumination);m.transparent=false;m.depthWrite=true;return m;
+       // Sample along the boards in world units, rather than stretching the
+       // same faint UV patch over every face. Grain stays visible under the pool.
+       const boardX=tsl.positionWorld.x.add(750).div(150).floor(),boardZ=tsl.positionWorld.z.add(805).div(310).floor();
+       const board=boardX.mul(17.1).add(boardZ.mul(7.9)).sin();
+       const grainUv=tsl.vec2(tsl.positionWorld.z.mul(1/520).add(board.mul(.37)),tsl.positionWorld.x.mul(1/170).add(board.mul(.19))).fract();
+       const base=tsl.vec3(.39,.3,.21),albedo=wood?.texture?tsl.mix(base,tsl.texture(wood.texture,grainUv).rgb,tsl.float(.9)):base;
+       m.colorNode=albedo.mul(board.mul(.10).add(.96)).mul(illumination);m.transparent=false;m.depthWrite=true;return m;
      });
      for(const o of all.filter(o=>o.name.startsWith('Interior Floor Plank ')))await spline.setMaterial(o.id,floor);
    }catch(error){console.warn('Home floor fade:',error.message);}
@@ -93,15 +98,30 @@ async function prepareHome(){
      m.colorNode=three.tsl.mix(three.tsl.vec3(.12,.09,.05),three.tsl.vec3(2.5,1.8,.85),homeBulbGlow);m.toneMapped=false;m.depthWrite=true;return m;
    });await spline.setMaterial((await homeObject('Interior Lamp Bulb')).id,light);
    const grain=spline.getTexture?await spline.getTexture('Interior Back Wall Plank 0'):null;
-   const wood=await spline.createCustomMaterial(three=>{
-     const {tsl}=three,m=new three.MeshBasicNodeMaterial();homeWallLight=tsl.uniform(0);homeLampPool=tsl.uniform(0);
-     const delta=tsl.positionWorld.sub(tsl.vec3(-77,220,-817));
-     const pool=tsl.float(1).sub(tsl.smoothstep(100,420,delta.length())).mul(.48).mul(homeLampPool);
-     const diffuse=tsl.normalWorld.dot(tsl.vec3(.35,.8,.45).normalize()).max(0).mul(.45).add(.55);
-     const base=tsl.vec3(.31,.17,.075),albedo=grain?.texture?tsl.mix(base,tsl.texture(grain.texture,tsl.uv()).rgb,tsl.float(.14)):base;
-     m.colorNode=albedo.mul(diffuse).mul(.8).mul(tsl.mix(pool,tsl.float(1),homeWallLight));m.transparent=false;return m;
-   });
-   for(const o of homeObjects.filter(o=>/^Interior (Back Wall Plank |Sloped Ceiling |Roof Rafter |Ridge|Base Rail)/.test(o.name)))await spline.setMaterial(o.id,wood);
+   // Each family follows its actual board direction. All three share the
+   // original reveal and lamp uniforms, so texture cannot expose an unearned wall.
+   for(const [kind,pattern] of [
+     ['wall',/^Interior Back Wall Plank /],
+     ['roof',/^Interior (Sloped Ceiling |Ridge)/],
+     ['rafter',/^Interior (Roof Rafter |Base Rail)/]
+   ]){
+     const wood=await spline.createCustomMaterial(three=>{
+       const {tsl}=three,m=new three.MeshBasicNodeMaterial();
+       if(!homeWallLight){homeWallLight=tsl.uniform(0);homeLampPool=tsl.uniform(0);}
+       const delta=tsl.positionWorld.sub(tsl.vec3(-77,220,-817));
+       const pool=tsl.float(1).sub(tsl.smoothstep(100,420,delta.length())).mul(.48).mul(homeLampPool);
+       const diffuse=tsl.normalWorld.dot(tsl.vec3(.35,.8,.45).normalize()).max(0).mul(.45).add(.55);
+       const p=tsl.positionLocal||tsl.positionWorld;
+       const grainUv=(kind==='wall'?tsl.vec2(tsl.positionWorld.y.mul(1/500),tsl.positionWorld.x.mul(1/155)):
+         kind==='roof'?tsl.vec2(p.z.mul(1/500),p.x.mul(1/155)):tsl.vec2(p.y.mul(1/500),p.x.mul(1/100))).fract();
+       const base=tsl.vec3(.31,.17,.075),albedo=grain?.texture?tsl.mix(base,tsl.texture(grain.texture,grainUv).rgb,tsl.float(.9)):base;
+       const board=kind==='wall'?tsl.positionWorld.x.add(712.5).div(75).floor():tsl.positionWorld.y.sub(13).div(80).floor();
+       const tone=board.mul(13.7).sin().mul(.075).add(.96);
+       m.colorNode=albedo.mul(tone).mul(diffuse).mul(kind==='rafter'?.58:.8).mul(tsl.mix(pool,tsl.float(1),homeWallLight));
+       m.transparent=false;m.depthWrite=true;m.depthTest=true;return m;
+     });
+     for(const o of homeObjects.filter(o=>pattern.test(o.name)))await spline.setMaterial(o.id,wood);
+   }
  }catch(error){console.warn('Home practical fade:',error.message);}
  await Promise.all(homeObjects.map(o=>update(o.id,{visible:false})));
  homeReady=true;
