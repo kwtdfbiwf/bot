@@ -1,0 +1,6 @@
+#speech-controls{position:fixed;z-index:10;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px}
+#speech-controls button{min-height:48px;padding:10px 18px;color:var(--ink);font:11px var(--font);background:#111b;border:1px solid #d8cba16b;border-radius:2px}
+#speech-controls button:hover{background:#302b25}#speech-controls button:disabled{opacity:.5}
+body:has(#speech-controls:not([hidden])) #choice,body:has(#speech-controls:not([hidden])) #answers,body:has(#speech-controls:not([hidden])) #home-choices{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 60px)}
+#dialogue{bottom:max(8vh,80px,var(--dialogue-bottom,80px))}
+@media(max-height:480px){#speech-controls{bottom:8px}#speech-controls button{min-height:44px}body:has(#speech-controls:not([hidden])) #choice,body:has(#speech-controls:not([hidden])) #answers,body:has(#speech-controls:not([hidden])) #home-choices{bottom:62px}}

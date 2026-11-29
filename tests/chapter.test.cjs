@@ -25,7 +25,7 @@ const context={console,spline,Math,Promise,Error,localStorage:{getItem:k=>{if(pr
 vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testPolish=()=>({speech:speechLine?{text:speechLine.text,pending:speechPending,typing:speechTyping}:null,feet:homeMove?.gait?.feet,gait:homeMove?.gait,actor:{...homeActor},yaw,floorActor:homeFloorActor?.value,floorLamp:homeFloorLamp?.value,floorGarland:homeFloorGarland?.value});window.testMobile=()=>({radius:cursorRadius(),camera:{...storyCamera},gazeX,gazeY,chapter,pan:mobilePan});window.testTime=()=>storyNow();window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
 const $=id=>elements.get(id);
 const project=(x,y,z)=>context.window.testProject(x,y,z);
-async function advance(seconds){for(let i=0;i<Math.ceil(seconds*60);i++){now+=1000/60;for(let j=0;j<8;j++)await Promise.resolve();const due=queue.filter(t=>t.at<=now);queue=queue.filter(t=>t.at>now);due.forEach(t=>t.fn());const frames=rafs;rafs=[];frames.forEach(fn=>fn(now));if(process.argv[2]!=='polish-dialogue'){const speech=context.window.testPolish?.().speech;if(speech?.pending&&!speech.typing){advance.readAt??=now;if(now-advance.readAt>1100){$('speech-next').onclick();advance.readAt=null;}}else advance.readAt=null;}}for(let j=0;j<12;j++)await Promise.resolve();}
+async function advance(seconds,read=true){for(let i=0;i<Math.ceil(seconds*60);i++){now+=1000/60;for(let j=0;j<8;j++)await Promise.resolve();const due=queue.filter(t=>t.at<=now);queue=queue.filter(t=>t.at>now);due.forEach(t=>t.fn());const frames=rafs;rafs=[];frames.forEach(fn=>fn(now));if(process.argv[2]!=='polish-dialogue'&&read){const speech=context.window.testPolish?.().speech;if(speech?.pending&&!speech.typing){advance.readAt??=now;if(now-advance.readAt>1100){$('speech-next').onclick();advance.readAt=null;}}else advance.readAt=null;}}for(let j=0;j<12;j++)await Promise.resolve();}
 async function checkLightFind(controlId,objectId){
  for(const fn of events.pointermove)fn({clientX:0,clientY:0});await advance(.1);
  assert.equal(writes.get(objectId).visible,false,objectId+' must stay hidden outside the cursor light');
@@ -54,6 +54,42 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  assert.equal(writes.get('Interior Standing Mirror').scale.x,.74);
  assert.equal(writes.get('Interior Tipped Cup').position.y,53.6);
  assert.equal(writes.get('Interior Folded Blanket').position.z,318);
+ if(process.argv[2]==='audit-regressions'){
+   const speech=()=>context.window.testPolish().speech;
+   const next=()=>{if(speech()?.typing)$('speech-next').onclick();$('speech-next').onclick();};
+   await $('preview-shelf').onclick();$('shelf-find').onclick({detail:0});await advance(5,false);
+   assert.equal(body.dataset.chapter,'shelf-arrive');assert.equal($('shelf-clean').hidden,true,'Cleaning must wait for both intro lines');
+   assert.equal(speech().text,'Someone left a book.');next();await advance(4,false);
+   assert.equal(body.dataset.chapter,'shelf-arrive');assert.equal(speech().text,'and quite a lot of dust too...');next();await advance(.2,false);
+   assert.equal(body.dataset.chapter,'shelf-cleaning');assert.equal($('shelf-clean').hidden,false);
+   $('shelf-clean').onkeydown({key:'ArrowRight',preventDefault(){}});await advance(2,false);
+   for(let i=0;i<60&&body.dataset.chapter==='shelf-cleaning';i++)$('shelf-clean').onkeydown({key:'ArrowRight',preventDefault(){}});
+   await advance(2,false);assert.equal(speech().text,'Oh. That’s the wood underneath.','Finishing the wipe must preserve its unread reaction');
+   next();await advance(2,false);assert.equal(speech().text,'Mine’s smaller.');next();await advance(.3,false);
+   assert.equal(speech().text,'There’s a book already.');
+   // Restore a real saved boundary, including assets whose authored defaults differ.
+   await $('preview-restart').onclick();savedNames.set('milo-story-progress-v1',JSON.stringify({version:1,stop:'lights',visitor:'Alex',name:'Pip',rug:0,blanket:'bed'}));
+   await $('continue-story').onclick();await advance(.3);
+   assert.equal(body.dataset.chapter,'home-connect');assert.equal(writes.get('Watering Can').visible,true);
+   assert.deepEqual({...writes.get('Watering Can').position},{x:205,y:20,z:80});
+   assert.deepEqual({...writes.get('Cozy Shelf').position},{x:-210,y:0,z:-30});assert.equal(writes.get('Cozy Shelf').scale.x,1.35);
+   assert.deepEqual({...writes.get('Interior Slippers').position},{x:-235,y:0,z:-10});
+   assert.equal(writes.get('Home Folded Blanket').visible,true);assert.equal(writes.get('Home Blanket Draped Cloth').visible,true);
+   $('home-interact').onclick({detail:0});$('home-interact').onclick({detail:0});await until(()=>body.dataset.chapter==='home-quiet',60);
+   $('home-interact').onclick({detail:0});await advance(7,false);
+   assert.equal($('dialogue').hidden,false,'The ending timer cannot hide a newer line');assert.equal(speech().text,'I saved you some room.');assert.equal(speech().pending,true);
+   next();await advance(1,false);$('home-place').onclick();await advance(4,false);
+   assert.equal($('dialogue').hidden,false,'An old optional-comment timer cannot hide the next comment');assert.equal(speech().text,'It seems happy here.');next();await advance(4,false);assert.equal($('dialogue').hidden,true);
+   const cloth=()=>writes.get('Home Blanket Draped Cloth').geometry.vertices.slice();
+   $('home-blanket').onclick();await advance(2.2);const lap=cloth();
+   $('home-blanket').onclick();await advance(.05,false);
+   assert.equal(writes.get('Home Blanket Folded Cloth').visible,false);assert.equal(writes.get('Home Blanket Draped Cloth').visible,true);
+   const changing=cloth(),jump=Math.max(...changing.map((v,i)=>Math.abs(v-lap[i])));assert(jump<1,'A draped blanket must not instantly flatten when moved');
+   await advance(.7,false);const moving=cloth();$('home-blanket').onclick();await advance(.05,false);
+   assert(Math.max(...cloth().map((v,i)=>Math.abs(v-moving[i])))<1,'Reversing a move must preserve the current cloth shape');
+   await advance(2.3);assert.equal(writes.get('Home Folded Blanket').visible,true);assert.equal(writes.get('Home Blanket Draped Cloth').visible,true);
+   console.log('PASS: earned room recovery, unread shelf lines, line-owned hide timers and continuous blanket geometry');return;
+ }
  if(process.argv[2]==='polish-dialogue'){
    $('wake').onclick();await advance(2);$('wake').onclick();await advance(2);
    $('visitor-name').value='Alex';$('name-form').onsubmit({preventDefault(){}});await advance(15);

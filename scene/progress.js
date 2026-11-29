@@ -30,7 +30,7 @@ $('continue-story').onclick=async()=>{
    await resetPreview();chosenName=saved.name;await startPreview(saved.stop);visitor=saved.visitor;
    homeRugAngle=homeRugTarget=saved.rug;
    if(saved.stop==='cosy'){
-     homeBlanketPlace=saved.blanket;homeBlanketAt=saved.blanket==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};homeBlanketRotation=saved.blanket==='lap'?90:0;homeBlanketScale=saved.blanket==='lap'?{x:.7,y:.22,z:.9}:{x:1.7,y:.22,z:1.7};writeHomeBlanket();
+     await restoreHomeBlanket(saved.blanket);
    }
    $('resume').hidden=true;progressMuted=false;
  }catch(error){console.error('Resume:',error);$('resume').hidden=true;$('error').hidden=false;notifyHost('error');}

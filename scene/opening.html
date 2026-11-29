@@ -107,7 +107,8 @@ body[data-home-dragging=true]{user-select:none;-webkit-user-select:none;cursor:g
 #speech-controls{position:fixed;z-index:10;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px}
 #speech-controls button{min-height:48px;padding:10px 18px;color:var(--ink);font:11px var(--font);background:#111b;border:1px solid #d8cba16b;border-radius:2px}
 #speech-controls button:hover{background:#302b25}#speech-controls button:disabled{opacity:.5}
-body:has(#speech-controls:not([hidden])) #choice,body:has(#speech-controls:not([hidden])) #answers,body:has(#speech-controls:not([hidden])) #home-choices{bottom:76px}
+body:has(#speech-controls:not([hidden])) #choice,body:has(#speech-controls:not([hidden])) #answers,body:has(#speech-controls:not([hidden])) #home-choices{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 60px)}
+#dialogue{bottom:max(8vh,80px,var(--dialogue-bottom,80px))}
 @media(max-height:480px){#speech-controls{bottom:8px}#speech-controls button{min-height:44px}body:has(#speech-controls:not([hidden])) #choice,body:has(#speech-controls:not([hidden])) #answers,body:has(#speech-controls:not([hidden])) #home-choices{bottom:62px}}
 #placement-hand{position:fixed;z-index:9;pointer-events:none;transform:translate(-30%,-22%);width:32px;height:36px;filter:drop-shadow(0 2px 4px #0009)}#placement-hand svg{width:100%;height:100%;fill:#403930e8;stroke:#e3cfad;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 </style></head><body data-phase="boot">
@@ -312,6 +313,7 @@ function setPhase(next){phase=next;document.body.dataset.phase=next;began=storyN
 function wakeButton(){if(!['boot','appear'].includes(phase)||showResume())return;const b=$('wake');b.hidden=false;b.disabled=false;requestAnimationFrame(()=>b.classList.add('ready'));}
 function hideWake(){$('wake').classList.remove('ready');$('wake').disabled=true;$('wake').hidden=true;}
 let speechLine=null;
+let speechLayoutKey='';
 function resetSpeech(){clearTimeout(typing);speechLine=null;speechTyping=false;speechUntil=0;speechPending=false;$('speech-controls').hidden=true;}
 function typeSpeechLine(){
  const line=speechLine;if(!line)return;clearTimeout(typing);speechTyping=true;speechUntil=0;line.n=0;
@@ -332,6 +334,20 @@ function speak(text,done){
 function syncSpeechControls(){
  const line=speechLine,visible=line&&!$('dialogue').hidden&&line.text.startsWith($('dialogue').textContent)&&$('dialogue').textContent!=='...';
  $('speech-controls').hidden=!visible;$('speech-next').hidden=!speechPending;$('speech-repeat').hidden=!!speechTyping;
+ layoutSpeech();
+}
+function layoutSpeech(){
+ const controls=$('speech-controls'),actions=['choice','answers','home-choices'].map($);
+ const key=[innerWidth,innerHeight,controls.hidden,chapter,...actions.flatMap(el=>[el.hidden,el.textContent])].join('|');
+ if(key===speechLayoutKey)return;speechLayoutKey=key;
+ let bottom=80;
+ for(const el of [controls,...actions])if(!el.hidden)bottom=Math.max(bottom,innerHeight-el.getBoundingClientRect().top+14);
+ document.documentElement.style.setProperty('--dialogue-bottom',Math.ceil(bottom)+'px');
+}
+// A delayed hide belongs to one line, never whatever the player opens next.
+function hideSpeechAfter(seconds,schedule=after){
+ const line=speechLine;
+ schedule(seconds,()=>{if(speechLine===line&&!speechPending){$('dialogue').hidden=true;syncSpeechControls();}});
 }
 $('speech-next').onclick=()=>{
  if(!speechLine||!speechPending)return;
@@ -340,7 +356,7 @@ $('speech-next').onclick=()=>{
 };
 $('speech-repeat').onclick=()=>{if(speechLine)typeSpeechLine();};
 // Timed quiet beats wait until the player has finished the preceding line.
-function afterSpeech(seconds,fn){after(seconds,function waitForReading(){if(speechPending)after(.2,waitForReading);else fn();});}
+function afterSpeech(seconds,fn){after(seconds,function waitForReading(){if(speechPending||speechTyping)after(.2,waitForReading);else fn();});}
 // Optional reactions never replace a line that still owns a story continuation.
 function speakReaction(text){if(!speechPending)speak(text);}
 function askName(){setPhase('name');$('name-form').hidden=false;$('visitor-name').focus({preventScroll:true});}
@@ -1428,8 +1444,10 @@ $('shelf-find').onclick=e=>{
  $('shelf-find').hidden=true;$('spark').hidden=true;objective('');
  update(shelfDustRoot.id,{visible:true});
  homeAfter(.95,()=>{if(chapter==='shelf-arrive')for(const i of [6,7]){shelfDust[i].clean=.3;update(shelfDust[i].object.id,{material:{layers:[{type:'texture',alpha:70}]}});}});
- speak('Someone left a book.',()=>speak('and quite a lot of dust too...'));
- after(2,()=>{if(chapter==='shelf-arrive'){enter('shelf-cleaning');$('shelf-clean').hidden=false;$('shelf-clean').setAttribute('aria-label','Clean the dusty shelf');objective('Clean the shelf');}});
+ speak('Someone left a book.',()=>speak('and quite a lot of dust too...',()=>{
+   if(chapter!=='shelf-arrive')return;
+   enter('shelf-cleaning');$('shelf-clean').hidden=false;$('shelf-clean').setAttribute('aria-label','Clean the dusty shelf');objective('Clean the shelf');
+ }));
 };
 function distanceToStroke(p,a,b){
  const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1));
@@ -1469,7 +1487,7 @@ function wipeShelf(a,b){
    update(dust.object.id,{visible:dust.clean<.98,material:{layers:[{type:'texture',alpha:100*(1-dust.clean)}]}});
  }
  if(changed)puffShelfDust(b.x,b.y);
- if(changed&&!shelfFirstWipe){shelfFirstWipe=true;speak('Oh. That’s the wood underneath.',()=>speak('Mine’s smaller.'));}
+ if(changed&&!shelfFirstWipe){shelfFirstWipe=true;speak('Oh. That’s the wood underneath.',()=>speak('Mine’s smaller.',()=>{}));}
  if(shelfDust.every(d=>d.clean>=.9))finishShelfCleaning();
 }
 function finishShelfCleaning(){
@@ -1477,7 +1495,7 @@ function finishShelfCleaning(){
  shelfWipe=null;document.body.dataset.shelfWiping='false';clearShelfFeedback();
  for(const d of shelfDust){d.clean=1;update(d.object.id,{visible:false});}
  update(shelfDustRoot.id,{visible:false});enter('shelf-ready');objective('');$('shelf-clean').hidden=true;
- speak('There’s a book already.',()=>speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();}));
+ afterSpeech(0,()=>{if(chapter==='shelf-ready')speak('There’s a book already.',()=>speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();}));});
 }
 $('shelf-clean').onpointerdown=e=>{
  if(e.button>0||e.isPrimary===false||shelfWipe||chapter!=='shelf-cleaning')return;
@@ -1542,6 +1560,7 @@ function layoutShelfBook(){
 // Grounded motion, cloth and practical lighting share the story clock.
 let homeFloorActor=null,homeFloorLamp=null,homeFloorGarland=null,homePoseDt=1/30,homePoseState=null;
 let coverBase=null,coverMesh=null,blanketDrape=null,openingCord=null,polishLastStep=-1;
+let homeBlanketDrape=0,homeBlanketUnfolded=false;
 const openingCordTop={x:325,y:580,z:-360},openingCordEnd={x:325,y:260,z:-360};
 async function prepareAnimationPolish(all){
  coverMesh=await homeObject('Home Cover Fabric');blanketDrape=await homeObject('Home Blanket Draped Cloth');
@@ -1549,7 +1568,7 @@ async function prepareAnimationPolish(all){
  if(spline.getGeometry){try{const g=await spline.getGeometry(coverMesh.id);if(g?.vertices)coverBase=Array.from(g.vertices);}catch(error){console.warn('Cover geometry:',error.message);}}
 }
 function resetAnimationPolish(){
- polishLastStep=-1;homePoseState=null;hidePlacementCursor();
+ polishLastStep=-1;homePoseState=null;homeBlanketDrape=0;homeBlanketUnfolded=false;hidePlacementCursor();
  if(coverBase&&coverMesh)update(coverMesh.id,{geometry:{vertices:[...coverBase]}});
  if(blanketDrape)update(blanketDrape.id,{visible:false});
  if(homeFloorActor)homeFloorActor.value.set(0,0);if(homeFloorLamp)homeFloorLamp.value=0;if(homeFloorGarland)homeFloorGarland.value=0;
@@ -1611,11 +1630,14 @@ function drapeGeometry(lap=0){
 function writeBlanketDrape(){
  if(!blanketDrape)return;
  const unfolded=homeBlanketPlace==='bed'||homeBlanketPlace==='lap';
- const f=homeBlanketTween?ease((chapterTime-homeBlanketTween.started)/Math.min(.45,homeBlanketTween.duration)):1;
- homeWrite('Home Blanket Folded Cloth',{visible:!unfolded||f<.08});
+ const r=homeBlanketTween,f=r?ease((chapterTime-r.started)/(r.unfolding?Math.min(.45,r.duration):r.duration)):1;
+ const folded=!unfolded||!!(r?.unfolding&&f<.08);
+ homeBlanketUnfolded=unfolded&&!folded;
+ homeWrite('Home Blanket Folded Cloth',{visible:folded});
  for(let i=0;i<3;i++)homeWrite('Home Blanket Fold '+i,{visible:!unfolded});
- const lap=homeBlanketPlace==='lap'?f:0;
- update(blanketDrape.id,{visible:unfolded&&f>=.08,scale:{y:1/Math.max(.1,homeBlanketScale.y)},geometry:{vertices:drapeGeometry(lap).vertices}});
+ const target=homeBlanketPlace==='lap'?1:0;
+ homeBlanketDrape=r?r.drape+(target-r.drape)*f:target;
+ update(blanketDrape.id,{visible:homeBlanketUnfolded,scale:{y:1/Math.max(.1,homeBlanketScale.y)},geometry:{vertices:drapeGeometry(homeBlanketDrape).vertices}});
 }
 function updateHomeGait(move,a,b,g){
  const length=Math.hypot(b.x-a.x,b.z-a.z);if(length<.01)return;
@@ -1796,7 +1818,7 @@ async function showHomeStage(stage){
    await homeWrite('Interior Practical Lamp',{visible:true});
  }
  if(stage>=3){await homePack('bed',true);releaseSearchLight(homePacks.bed.root);}
- if(stage>=4)await homePack('slippers',true);
+ if(stage>=4){await homePack('slippers',true);await homeWrite('Interior Slippers',{position:{x:-235,y:0,z:-10}});}
  if(stage>=5){
    await homePack('garland',true);await homePack('window',true);
    for(const o of homeObjects.filter(o=>/^Interior (Back Wall Plank |Sloped Ceiling |Roof Rafter |Ridge|Base Rail|Practical )/.test(o.name)))update(o.id,{visible:true});
@@ -1968,11 +1990,11 @@ function homeLightsOn(){
    showHomeStage(5);homeAim(frontYaw);
    homeSay('There’s more of it than I thought.',()=>walkHome([{x:-320,y:0,z:-700},{x:-320,y:0,z:155},{...homeSeat}],()=>{
      homeAim(90);homeSitTarget=1;homeStep('home-evening');
-     homeAfter(2,()=>homeSay('Are you comfortable?',()=>{homeStep('home-quiet');objective('');$('shelf-book').hidden=false;homeAfter(5,()=>{$('dialogue').hidden=true;});}));
+     homeAfter(2,()=>homeSay('Are you comfortable?',()=>{homeStep('home-quiet');objective('');$('shelf-book').hidden=false;hideSpeechAfter(5,homeAfter);}));
    }));
  });
 }
-function homeComment(line){homeSay(line,()=>homeAfter(3,()=>{$('dialogue').hidden=true;}));}
+function homeComment(line){homeSay(line,()=>hideSpeechAfter(3,homeAfter));}
 $('home-blanket').onclick=()=>{
  if(chapter!=='home-quiet')return;
  moveHomeBlanket(homeBlanketPlace==='lap'?'bed':'lap');
@@ -2203,20 +2225,26 @@ async function previewHomeChapter(stop){
    homeActor={...homeSeat};homeSitting=homeSitTarget=1;homeAim(90);await findHomeThing('blanket',{x:-210,y:20,z:-431},'home-blanket-find',null,'Find the loose corner');
  }
  if(stop==='lights'){
+   await restoreHomeBlanket('bed');
    homeActor={x:-180,y:0,z:-700};homeAim(180);homeStep('home-connect');await homePack('connector',true);await homePack('plug',true);homeTask('Join the ends',{x:-280,y:185,z:-770});
  }
  if(stop==='cosy'){
    homeActor={...homeSeat};homeSitting=homeSitTarget=1;homeAim(90);homeStep('home-quiet');objective('');$('dialogue').hidden=true;$('shelf-book').hidden=false;
-   await homePack('blanket',true);homeBlanketPlace='bed';homeBlanketAt={x:-445,y:113,z:260};homeBlanketRotation=0;homeBlanketScale={x:1.7,y:.22,z:1.7};writeHomeBlanket();mothAt={x:-220,y:682,z:-581};update(moth.id,{position:mothAt});homeWrite('Interior Slippers',{position:{x:-235,y:0,z:-10}});
+   await restoreHomeBlanket('bed');mothAt={x:-220,y:682,z:-581};update(moth.id,{position:mothAt});
  }
  if(homeFloorRadius)homeFloorRadius.value=homeRadiusTarget;if(homeFloorLamp)homeFloorLamp.value=homeLampOn?1:0;if(homeFloorGarland)homeFloorGarland.value=homeStage>=5?1:0;
 }
 function writeHomeBlanket(){homeWrite('Home Folded Blanket',{position:homeBlanketAt,rotation:{y:homeBlanketRotation},scale:homeBlanketScale});writeBlanketDrape();}
+async function restoreHomeBlanket(where){
+ await homePack('blanket',true);homeBlanketTween=null;homeBlanketPlace=where;
+ homeBlanketAt=where==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};homeBlanketRotation=where==='lap'?90:0;homeBlanketScale=where==='lap'?{x:.7,y:.22,z:.9}:{x:1.7,y:.22,z:1.7};writeHomeBlanket();
+}
 function moveHomeBlanket(where,duration=2,carrySlippers=false,done,cursor=null){
+ const unfolding=!homeBlanketUnfolded,drape=homeBlanketDrape;
  homeBlanketPlace=where;
  const to=where==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};
  const distance=Math.hypot(to.x-homeBlanketAt.x,to.y-homeBlanketAt.y,to.z-homeBlanketAt.z);
- homeBlanketTween={from:{...homeBlanketAt},to,rotation:homeBlanketRotation,targetRotation:where==='lap'?90:0,scale:{...homeBlanketScale},targetScale:where==='lap'?{x:.7,y:.22,z:.9}:{x:1.7,y:.22,z:1.7},arc:Math.min(60,distance*.18),duration,started:chapterTime,where,carrySlippers,done,cursor};
+ homeBlanketTween={from:{...homeBlanketAt},to,rotation:homeBlanketRotation,targetRotation:where==='lap'?90:0,scale:{...homeBlanketScale},targetScale:where==='lap'?{x:.7,y:.22,z:.9}:{x:1.7,y:.22,z:1.7},arc:Math.min(60,distance*.18),duration,started:chapterTime,where,carrySlippers,done,cursor,unfolding,drape};
 }
 function flyHomeMoth(to,duration){
  const distance=Math.hypot(to.x-mothAt.x,to.y-mothAt.y,to.z-mothAt.z);homeMothFlight=chapterTime;
@@ -2308,7 +2336,7 @@ $('continue-story').onclick=async()=>{
    await resetPreview();chosenName=saved.name;await startPreview(saved.stop);visitor=saved.visitor;
    homeRugAngle=homeRugTarget=saved.rug;
    if(saved.stop==='cosy'){
-     homeBlanketPlace=saved.blanket;homeBlanketAt=saved.blanket==='lap'?{x:-290,y:149,z:155}:{x:-445,y:113,z:260};homeBlanketRotation=saved.blanket==='lap'?90:0;homeBlanketScale=saved.blanket==='lap'?{x:.7,y:.22,z:.9}:{x:1.7,y:.22,z:1.7};writeHomeBlanket();
+     await restoreHomeBlanket(saved.blanket);
    }
    $('resume').hidden=true;progressMuted=false;
  }catch(error){console.error('Resume:',error);$('resume').hidden=true;$('error').hidden=false;notifyHost('error');}
@@ -2419,6 +2447,9 @@ async function startPreview(stop){
    objective('Give the watering can to '+chosenName);return;
  }
  await update(gardenFlower.id,{visible:true,rotation:{y:frontYaw},scale:{x:1,y:1,z:1}});
+ // Watering is already complete at every checkpoint from the moth onward.
+ canAt={x:205,y:20,z:80};restoreFoundObject(wateringCan,canMeshes);
+ await update(wateringCan.id,{position:canAt,rotation:{x:0,y:0,z:0}});
  for(let i=0;i<flowerPetals.length;i++)await update(flowerPetals[i].id,{rotation:{x:0,y:0,z:i*72},scale:{x:1,y:1,z:1}});
  await update(moth.id,{visible:true,position:{x:145,y:68,z:86},rotation:{y:25},scale:{x:1,y:1,z:1}});
  if(stop==='moth'){
@@ -2434,6 +2465,7 @@ async function startPreview(stop){
  if(['home','room','rug','lamp','seat','blanket','lights','cosy'].includes(stop)){
    resetSpeech();$('dialogue').hidden=true;tasks.length=0;
    restoreFoundObject(cozyShelf,shelfMeshes);shelfAt=shelfHomePosition();shelfScale=homeLayout.shelf.scale;
+   await update(cozyShelf.id,{position:shelfAt,rotation:{y:shelfYaw},scale:{x:shelfScale,y:shelfScale,z:shelfScale}});
    for(const d of shelfDust){d.clean=1;await update(d.object.id,{visible:false});}
    await update(shelfDustRoot.id,{visible:false});enter('shelf-home');
    $('shelf-find').hidden=true;$('spark').hidden=true;$('shelf-book').hidden=false;$('collect-cap').hidden=false;$('pet').hidden=false;

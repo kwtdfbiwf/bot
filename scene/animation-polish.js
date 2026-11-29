@@ -1,6 +1,7 @@
 // Grounded motion, cloth and practical lighting share the story clock.
 let homeFloorActor=null,homeFloorLamp=null,homeFloorGarland=null,homePoseDt=1/30,homePoseState=null;
 let coverBase=null,coverMesh=null,blanketDrape=null,openingCord=null,polishLastStep=-1;
+let homeBlanketDrape=0,homeBlanketUnfolded=false;
 const openingCordTop={x:325,y:580,z:-360},openingCordEnd={x:325,y:260,z:-360};
 async function prepareAnimationPolish(all){
  coverMesh=await homeObject('Home Cover Fabric');blanketDrape=await homeObject('Home Blanket Draped Cloth');
@@ -8,7 +9,7 @@ async function prepareAnimationPolish(all){
  if(spline.getGeometry){try{const g=await spline.getGeometry(coverMesh.id);if(g?.vertices)coverBase=Array.from(g.vertices);}catch(error){console.warn('Cover geometry:',error.message);}}
 }
 function resetAnimationPolish(){
- polishLastStep=-1;homePoseState=null;hidePlacementCursor();
+ polishLastStep=-1;homePoseState=null;homeBlanketDrape=0;homeBlanketUnfolded=false;hidePlacementCursor();
  if(coverBase&&coverMesh)update(coverMesh.id,{geometry:{vertices:[...coverBase]}});
  if(blanketDrape)update(blanketDrape.id,{visible:false});
  if(homeFloorActor)homeFloorActor.value.set(0,0);if(homeFloorLamp)homeFloorLamp.value=0;if(homeFloorGarland)homeFloorGarland.value=0;
@@ -70,11 +71,14 @@ function drapeGeometry(lap=0){
 function writeBlanketDrape(){
  if(!blanketDrape)return;
  const unfolded=homeBlanketPlace==='bed'||homeBlanketPlace==='lap';
- const f=homeBlanketTween?ease((chapterTime-homeBlanketTween.started)/Math.min(.45,homeBlanketTween.duration)):1;
- homeWrite('Home Blanket Folded Cloth',{visible:!unfolded||f<.08});
+ const r=homeBlanketTween,f=r?ease((chapterTime-r.started)/(r.unfolding?Math.min(.45,r.duration):r.duration)):1;
+ const folded=!unfolded||!!(r?.unfolding&&f<.08);
+ homeBlanketUnfolded=unfolded&&!folded;
+ homeWrite('Home Blanket Folded Cloth',{visible:folded});
  for(let i=0;i<3;i++)homeWrite('Home Blanket Fold '+i,{visible:!unfolded});
- const lap=homeBlanketPlace==='lap'?f:0;
- update(blanketDrape.id,{visible:unfolded&&f>=.08,scale:{y:1/Math.max(.1,homeBlanketScale.y)},geometry:{vertices:drapeGeometry(lap).vertices}});
+ const target=homeBlanketPlace==='lap'?1:0;
+ homeBlanketDrape=r?r.drape+(target-r.drape)*f:target;
+ update(blanketDrape.id,{visible:homeBlanketUnfolded,scale:{y:1/Math.max(.1,homeBlanketScale.y)},geometry:{vertices:drapeGeometry(homeBlanketDrape).vertices}});
 }
 function updateHomeGait(move,a,b,g){
  const length=Math.hypot(b.x-a.x,b.z-a.z);if(length<.01)return;

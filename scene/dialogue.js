@@ -1,4 +1,5 @@
 let speechLine=null;
+let speechLayoutKey='';
 function resetSpeech(){clearTimeout(typing);speechLine=null;speechTyping=false;speechUntil=0;speechPending=false;$('speech-controls').hidden=true;}
 function typeSpeechLine(){
  const line=speechLine;if(!line)return;clearTimeout(typing);speechTyping=true;speechUntil=0;line.n=0;
@@ -19,6 +20,20 @@ function speak(text,done){
 function syncSpeechControls(){
  const line=speechLine,visible=line&&!$('dialogue').hidden&&line.text.startsWith($('dialogue').textContent)&&$('dialogue').textContent!=='...';
  $('speech-controls').hidden=!visible;$('speech-next').hidden=!speechPending;$('speech-repeat').hidden=!!speechTyping;
+ layoutSpeech();
+}
+function layoutSpeech(){
+ const controls=$('speech-controls'),actions=['choice','answers','home-choices'].map($);
+ const key=[innerWidth,innerHeight,controls.hidden,chapter,...actions.flatMap(el=>[el.hidden,el.textContent])].join('|');
+ if(key===speechLayoutKey)return;speechLayoutKey=key;
+ let bottom=80;
+ for(const el of [controls,...actions])if(!el.hidden)bottom=Math.max(bottom,innerHeight-el.getBoundingClientRect().top+14);
+ document.documentElement.style.setProperty('--dialogue-bottom',Math.ceil(bottom)+'px');
+}
+// A delayed hide belongs to one line, never whatever the player opens next.
+function hideSpeechAfter(seconds,schedule=after){
+ const line=speechLine;
+ schedule(seconds,()=>{if(speechLine===line&&!speechPending){$('dialogue').hidden=true;syncSpeechControls();}});
 }
 $('speech-next').onclick=()=>{
  if(!speechLine||!speechPending)return;
@@ -27,4 +42,4 @@ $('speech-next').onclick=()=>{
 };
 $('speech-repeat').onclick=()=>{if(speechLine)typeSpeechLine();};
 // Timed quiet beats wait until the player has finished the preceding line.
-function afterSpeech(seconds,fn){after(seconds,function waitForReading(){if(speechPending)after(.2,waitForReading);else fn();});}
+function afterSpeech(seconds,fn){after(seconds,function waitForReading(){if(speechPending||speechTyping)after(.2,waitForReading);else fn();});}

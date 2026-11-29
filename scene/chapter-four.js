@@ -47,8 +47,10 @@ $('shelf-find').onclick=e=>{
  $('shelf-find').hidden=true;$('spark').hidden=true;objective('');
  update(shelfDustRoot.id,{visible:true});
  homeAfter(.95,()=>{if(chapter==='shelf-arrive')for(const i of [6,7]){shelfDust[i].clean=.3;update(shelfDust[i].object.id,{material:{layers:[{type:'texture',alpha:70}]}});}});
- speak('Someone left a book.',()=>speak('and quite a lot of dust too...'));
- after(2,()=>{if(chapter==='shelf-arrive'){enter('shelf-cleaning');$('shelf-clean').hidden=false;$('shelf-clean').setAttribute('aria-label','Clean the dusty shelf');objective('Clean the shelf');}});
+ speak('Someone left a book.',()=>speak('and quite a lot of dust too...',()=>{
+   if(chapter!=='shelf-arrive')return;
+   enter('shelf-cleaning');$('shelf-clean').hidden=false;$('shelf-clean').setAttribute('aria-label','Clean the dusty shelf');objective('Clean the shelf');
+ }));
 };
 function distanceToStroke(p,a,b){
  const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1));
@@ -88,7 +90,7 @@ function wipeShelf(a,b){
    update(dust.object.id,{visible:dust.clean<.98,material:{layers:[{type:'texture',alpha:100*(1-dust.clean)}]}});
  }
  if(changed)puffShelfDust(b.x,b.y);
- if(changed&&!shelfFirstWipe){shelfFirstWipe=true;speak('Oh. That’s the wood underneath.',()=>speak('Mine’s smaller.'));}
+ if(changed&&!shelfFirstWipe){shelfFirstWipe=true;speak('Oh. That’s the wood underneath.',()=>speak('Mine’s smaller.',()=>{}));}
  if(shelfDust.every(d=>d.clean>=.9))finishShelfCleaning();
 }
 function finishShelfCleaning(){
@@ -96,7 +98,7 @@ function finishShelfCleaning(){
  shelfWipe=null;document.body.dataset.shelfWiping='false';clearShelfFeedback();
  for(const d of shelfDust){d.clean=1;update(d.object.id,{visible:false});}
  update(shelfDustRoot.id,{visible:false});enter('shelf-ready');objective('');$('shelf-clean').hidden=true;
- speak('There’s a book already.',()=>speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();}));
+ afterSpeech(0,()=>{if(chapter==='shelf-ready')speak('There’s a book already.',()=>speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();}));});
 }
 $('shelf-clean').onpointerdown=e=>{
  if(e.button>0||e.isPrimary===false||shelfWipe||chapter!=='shelf-cleaning')return;

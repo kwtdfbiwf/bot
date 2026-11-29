@@ -89,6 +89,9 @@ async function startPreview(stop){
    objective('Give the watering can to '+chosenName);return;
  }
  await update(gardenFlower.id,{visible:true,rotation:{y:frontYaw},scale:{x:1,y:1,z:1}});
+ // Watering is already complete at every checkpoint from the moth onward.
+ canAt={x:205,y:20,z:80};restoreFoundObject(wateringCan,canMeshes);
+ await update(wateringCan.id,{position:canAt,rotation:{x:0,y:0,z:0}});
  for(let i=0;i<flowerPetals.length;i++)await update(flowerPetals[i].id,{rotation:{x:0,y:0,z:i*72},scale:{x:1,y:1,z:1}});
  await update(moth.id,{visible:true,position:{x:145,y:68,z:86},rotation:{y:25},scale:{x:1,y:1,z:1}});
  if(stop==='moth'){
@@ -104,6 +107,7 @@ async function startPreview(stop){
  if(['home','room','rug','lamp','seat','blanket','lights','cosy'].includes(stop)){
    resetSpeech();$('dialogue').hidden=true;tasks.length=0;
    restoreFoundObject(cozyShelf,shelfMeshes);shelfAt=shelfHomePosition();shelfScale=homeLayout.shelf.scale;
+   await update(cozyShelf.id,{position:shelfAt,rotation:{y:shelfYaw},scale:{x:shelfScale,y:shelfScale,z:shelfScale}});
    for(const d of shelfDust){d.clean=1;await update(d.object.id,{visible:false});}
    await update(shelfDustRoot.id,{visible:false});enter('shelf-home');
    $('shelf-find').hidden=true;$('spark').hidden=true;$('shelf-book').hidden=false;$('collect-cap').hidden=false;$('pet').hidden=false;

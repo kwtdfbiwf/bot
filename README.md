@@ -26,11 +26,11 @@ Spline frame. Refreshing the site offers your saved story checkpoint.
 - `scene/hanging-light.js` and `.css`: discoverable hanging pull cord and native keyboard activation, inlined into the opening.
 - `scene/search-light.js`: per-surface cursor beam for hidden collectibles; matte clay stays opaque and dark outside the soft beam.
 - `scene/room-models.js`: previous blockout, retained hidden under `Home Room`.
-- `scene/interior/`: the detailed furnished attic. Prefix each numbered authoring batch with `helpers.js`, then run 01–10 in order in Spline. Includes real wood planks and rafters, triangular glazing and trim, two beds with upholstery and stitching, writing desk and drawers, books, ceramic lamp, draped bulb cables, framed lantern, arched brass-bound chest, standing mirror with an authored warm reflection for the fixed camera, woven fringed rug, slippers, magnifier, satchel, boots and earthenware. One `Interior Home` root controls assembled-room visibility.
+- `scene/interior/`: the detailed furnished attic. Prefix each numbered authoring batch with `helpers.js`, then run 01–11 in order in Spline. Includes real wood planks and rafters, triangular glazing and trim, two beds with upholstery and stitching, writing desk and drawers, books, ceramic lamp, draped bulb cables, framed lantern, arched brass-bound chest, standing mirror with an authored warm reflection for the fixed camera, woven fringed rug, slippers, magnifier, satchel, boots and earthenware. One `Interior Home` root controls assembled-room visibility.
 - `scene/room-layout.js`: permanent furniture anchors, room visibility and the fixed interior camera at (200, 420, 1100). Uses the same projection as the cursor beam and hand targets. Active searches illuminate only the current object, without revealing the hidden room structure.
 - `scene/home-chapter.js` and `.css`: the playable shelf-to-home sequence, including rug unrolling, lamp repair, uncovering and cleaning the daybed, replacing the cushion, blanket choices, connecting and pulling the string lights, and the quiet home. Earned geometry is revealed in place; unknown furniture stays hidden. Milo walks between tasks and uses separate knee and hip poses to sit.
 - `scene/home-models.js`: one-time story props, prefixed with `scene/interior/helpers.js`: rolled rug, thread, cable, cover, folded blanket, connector, plug, pull cord, seat dust and contact shadow.
-- `scene/dialogue.js`: player-paced text, finish-typing and repeat controls, with unread-line protection.
+- `scene/dialogue.js` and `.css`: player-paced text, measured spacing above choices and repeat controls, unread-line protection, and line-owned hide timers.
 - `scene/animation-polish.js`: planted world-space walking targets, matched leg poses, cover vertex deformation, blanket drape, visible placement hand, world-anchored opening cord, floor light pools and distinct procedural sound cues.
 - `scene/animation-polish-models.js`: one-time native drape and opening cord additions; run once after the home props.
 - `scene/mobile-layout.js`: portrait interior framing, visible collectible anchors, screen-sized light, finished-room touch panning and safe orientation changes.
@@ -51,7 +51,7 @@ Spline frame. Refreshing the site offers your saved story checkpoint.
 - `scene/clay-props.js`: final prop remodeling pass; apply after the base model scripts. Preserves object names and interaction anchors while adding rounded clay forms and muted pastel materials.
 - `scene/story-outline.json`: accepted story direction and implemented/planned chapter beats.
 
-Chapter checkpoints, your entered name and the chosen robot name are stored locally in browser storage. The website also keeps a first-party copy for browsers that block embedded scene storage. On refresh, Continue restores the latest chapter checkpoint; a task in progress may restart from its beginning. Start again clears the checkpoint. Author previews do not overwrite playthrough saves. No server receives names or progress.
+Chapter checkpoints, your entered name and the chosen robot name are stored locally in browser storage. The website also keeps a first-party copy for browsers that block embedded scene storage. On refresh, Continue restores the latest chapter checkpoint and earned prop placements, including the shelf, watering can, slippers and blanket; a task in progress may restart from its beginning. Start again clears the checkpoint. Author previews do not overwrite playthrough saves. No server receives names or progress.
 
 The shell shows Loading Milo until all scene assets are ready, then removes the loading screen before the black Wake up opening. Slow or failed loads offer Try again, which reloads the embedding frame while preserving local progress. Dialogue, delays and animation share one clock and pause together in a hidden tab.
 
@@ -98,6 +98,7 @@ node tests/chapter.test.cjs home-mobile:320x568
 node tests/chapter.test.cjs polish-dialogue
 node tests/chapter.test.cjs polish-animation
 node tests/chapter.test.cjs polish-previews
+node tests/chapter.test.cjs audit-regressions
 node tests/sound.test.cjs
 node tests/loading.test.cjs
 ```
