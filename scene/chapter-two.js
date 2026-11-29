@@ -3,7 +3,7 @@ const frontYaw=11;
 let chosenName='Milo',yaw=frontYaw,yawTarget=frontYaw,lastPose=null,twoLastFrame=0;
 let armDrag=null,turnDrag=null,suppressArmClickUntil=-1,armDialogueAt=-100,armTouches=0;
 const arms={left:{angle:0,releaseAt:-100,releaseFrom:0},right:{angle:0,releaseAt:-100,releaseFrom:0}};
-let standAt=-100,happyAt=-100,nameConfirmed=false;
+let standAt=-100,happyAt=-100,nameConfirmed=false,nameHintShown=false,nameBackSeen=false;
 let moth=null,mothLeft=null,mothRight=null,mothOffered=false,mothWarmth=0,mothPinned=false,mothAt={x:145,y:68,z:86},mothFlightFrom=null;
 let mothReady=false,twoReady=false,mothOfferAt=0;
 try{chosenName=localStorage.getItem('milo-chosen-name')||'Milo';}catch{}
@@ -363,6 +363,10 @@ function chapterTwoTick(now){
  wateringTick(dt);collectionTick();shelfTick(dt);homeTick(dt);
  if(chapter==='name-search'){
    const rear=Math.cos((yaw-frontYaw)*Math.PI/180)<-.6;
+   if(rear)nameBackSeen=true;
+   if(!nameHintShown&&!nameBackSeen&&!turnDrag&&!speechTyping&&!speechPending&&chapterTime-chapterAt>=16){
+     nameHintShown=true;speak('Maybe turn me around');hideSpeechAfter(6,after);
+   }
    $('back-name').hidden=!rear;place($('back-name'),bodyScreen(0,318,-81));
    place($('turn-milo'),bodyScreen(0,235,0));
  }

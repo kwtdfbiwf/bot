@@ -375,6 +375,7 @@ const storyGestures={
  'It’s… alive.':['clap',3],
  'We did that. Together.':['nod',1.8],
  'Do I have one?':['tilt',2],
+ 'Could you check?':['shrug',2.4],
  'Does that sound like me?':['self',2.8],
  'Maybe it’s on me somewhere?':['scan',4.4],
  'Can I help this plant?':['tilt',2],
@@ -397,10 +398,12 @@ function storyScanTurn(t){
  return 25*(1-ease((t-2.8)/1.6));
 }
 function storyGesturePose(p){
- const g=storyGesture;if(!g)return p;
- const t=chapterTime-g.started,duration=reduced?.7:g.duration;
- if(t<0||t>=duration)return p;
- const weight=pulse(t,0,reduced?.15:.38,duration-(reduced?.15:.45),duration),motion=reduced?.3:1;
+ const g=storyGesture,t=g?chapterTime-g.started:0,duration=g?(reduced?.7:g.duration):0;
+ const weight=g&&t>=0&&t<duration?pulse(t,0,reduced?.15:.38,duration-(reduced?.15:.45),duration):0,motion=reduced?.3:1;
+ // Move both shoulder pivots, then restore their original anchors on every exit.
+ const shoulderLift=g?.kind==='shrug'?8*weight*motion:0;
+ for(const side of [-1,1]){const name='Robot Arm Pivot '+side;write(name,{position:{y:parts[name].position.y+shoulderLift}});}
+ if(!g||!weight)return p;
  const blend=(key,value)=>p[key]+=(value-p[key])*weight;
  const target={};
  if(g.kind==='scratch'){
@@ -417,6 +420,10 @@ function storyGesturePose(p){
    target.headY=storyScanTurn(t)*.8;target.headX=4;
  }else if(g.kind==='tilt'){
    target.headZ=11*motion;
+ }else if(g.kind==='shrug'){
+   target.leftZ=-25*motion;target.rightZ=25*motion;
+   target.leftX=target.rightX=-12*motion;target.elbowZ=0;target.elbowY=0;
+   target.headZ=-4*motion;target.headX=-4*motion;
  }else if(g.kind==='reach'){
    target.leftX=-48;target.leftZ=30;target.headZ=-5;target.headY=12;
  }else if(g.kind==='point'){
@@ -794,7 +801,7 @@ const frontYaw=11;
 let chosenName='Milo',yaw=frontYaw,yawTarget=frontYaw,lastPose=null,twoLastFrame=0;
 let armDrag=null,turnDrag=null,suppressArmClickUntil=-1,armDialogueAt=-100,armTouches=0;
 const arms={left:{angle:0,releaseAt:-100,releaseFrom:0},right:{angle:0,releaseAt:-100,releaseFrom:0}};
-let standAt=-100,happyAt=-100,nameConfirmed=false;
+let standAt=-100,happyAt=-100,nameConfirmed=false,nameHintShown=false,nameBackSeen=false;
 let moth=null,mothLeft=null,mothRight=null,mothOffered=false,mothWarmth=0,mothPinned=false,mothAt={x:145,y:68,z:86},mothFlightFrom=null;
 let mothReady=false,twoReady=false,mothOfferAt=0;
 try{chosenName=localStorage.getItem('milo-chosen-name')||'Milo';}catch{}
@@ -1154,6 +1161,10 @@ function chapterTwoTick(now){
  wateringTick(dt);collectionTick();shelfTick(dt);homeTick(dt);
  if(chapter==='name-search'){
    const rear=Math.cos((yaw-frontYaw)*Math.PI/180)<-.6;
+   if(rear)nameBackSeen=true;
+   if(!nameHintShown&&!nameBackSeen&&!turnDrag&&!speechTyping&&!speechPending&&chapterTime-chapterAt>=16){
+     nameHintShown=true;speak('Maybe turn me around');hideSpeechAfter(6,after);
+   }
    $('back-name').hidden=!rear;place($('back-name'),bodyScreen(0,318,-81));
    place($('turn-milo'),bodyScreen(0,235,0));
  }
@@ -1385,6 +1396,33 @@ function collectionTick(){
  place($('collect-place'),screenPoint(-135,4,80));
 }
 
+// Closed robot meshes use opaque depth-writing materials in every chapter.
+// Surface decals and the pale blue eyes retain their own materials.
+const robotSolidPalette={
+ '#657186':["Body Collar Indicator 1","Body Collar Indicator -1","Body Cooling Rib 2","Body Cooling Rib 1","Body Cooling Rib 0","Arm -1 Finger 2","Arm -1 Finger 1","Arm -1 Finger 0","Arm -1 Forearm","Arm -1 Shoulder Armor","Arm 1 Shoulder Armor","Arm 1 Finger 2","Arm 1 Finger 1","Arm 1 Finger 0","Arm 1 Forearm","Leg -1 Foot","Leg -1 Shin","Leg -1 Thigh","Leg 1 Foot","Leg 1 Shin","Leg 1 Thigh"],
+ '#343d50':["Body Hip 1","Body Hip -1","Body Rib Housing","Body Neck","Head Mouth","Head Bolt 1 1","Head Bolt 1 -1","Head Ear Rim 1","Head Bolt -1 1","Head Bolt -1 -1","Head Ear Rim -1","Head Bezel","Arm -1 Hand","Arm -1 Upper Link","Arm -1 Shoulder Joint","Arm 1 Upper Link","Arm 1 Shoulder Joint","Arm 1 Hand","Collection Hatch Interior","Collection Hatch Hinge","Leg -1 Sole","Leg -1 Shin Plate","Leg -1 Knee","Leg 1 Sole","Leg 1 Shin Plate","Leg 1 Knee"],
+ '#dca49b':["Body Status Button","Head Fastener 1 1","Head Fastener 1 -1","Head Ear Peach 1","Head Fastener -1 1","Head Fastener -1 -1","Head Ear Peach -1","Arm -1 Elbow","Arm 1 Elbow","Leg -1 Knee Cap","Leg 1 Knee Cap"],
+ '#eee5d5':["Body Pelvis","Body Chest","Head Ear Center 1","Head Ear Center -1","Head Shell","Collection Hatch Lid","Leg -1 Toe Armor","Leg -1 Thigh Plate","Leg 1 Toe Armor","Leg 1 Thigh Plate"],
+ '#7793b5':["Head Screen"],
+};
+async function prepareOpaqueRobot(){
+ for(const [color,names] of Object.entries(robotSolidPalette)){
+   // Share each colour's material; compile it before the opening is revealed.
+   let solid=null;
+   try{solid=await spline.createCustomMaterial(three=>{
+     const m=new three.MeshStandardNodeMaterial();
+     m.color=new three.Color(color);m.roughness=.7;m.metalness=0;
+     m.transparent=false;m.opacity=1;m.depthWrite=true;m.depthTest=true;
+     return m;
+   });}catch{}
+   for(const name of names){
+     const object=await spline.findObjectByName(name);if(!object)continue;
+     if(solid){await spline.setMaterial(object.id,solid);}
+     else await update(object.id,{material:{alpha:100,color,layers:[{type:'color',alpha:100},{type:'light',alpha:100},{type:'outline',alpha:0}]}});
+   }
+ }
+}
+
 // Full, furnished 3D interior built to the warm attic reference. The camera
 // stays INSIDE the home in every mode. During story searches the unearned
 // set is hidden; only the active object can respond to the cursor beam.
@@ -1438,22 +1476,7 @@ async function prepareRoom(){
    try{await spline.setMaterial(eye.id,three=>{const m=new three.MeshBasicNodeMaterial();m.color=new three.Color('#d9f0ff');m.toneMapped=false;m.transparent=false;m.depthWrite=true;m.depthTest=true;return m;});}
    catch{await update(eye.id,{material:{color:'#d9f0ff',layers:[{type:'light',alpha:0}]}});}
  }
- // The layered contour pass leaks room edges across Milo. Give the three
- // closed head meshes opaque depth-writing surfaces instead.
- for(const [name,color] of [['Head Shell','#eee5d5'],['Head Bezel','#343d50'],['Head Screen','#7793b5']]){
-   const head=await spline.findObjectByName(name);
-   if(!head)continue;
-   try{
-     await spline.setMaterial(head.id,three=>{
-       const material=new three.MeshStandardNodeMaterial();
-       material.color=new three.Color(color);material.roughness=.7;material.metalness=0;
-       material.transparent=false;material.opacity=1;material.depthWrite=true;material.depthTest=true;
-       return material;
-     });
-   }catch{
-     await update(head.id,{material:{alpha:100,layers:[{type:'color',alpha:100},{type:'light',alpha:100}]}});
-   }
- }
+ await prepareOpaqueRobot();
  // HDR filaments give the reference's small bulbs a genuine soft bloom,
  // without increasing ambient exposure over the entire room.
  if(spline.createCustomMaterial&&spline.setMaterial){
@@ -2539,7 +2562,7 @@ async function resetPreview(){
  tasks.length=0;enter('waiting');setPhase('boot');armDrag=null;turnDrag=null;canDrag=null;collectionDrag=null;shelfWipe=null;
  gazeActive=false;gazeWeight=0;gazeFrame=0;gazePitch=-8;gazeYaw=frontYaw;reaction='';reactionAt=-100;happyAt=-100;collectionHappyAt=-100;armDialogueAt=-100;
  growth=0;lightPinned=false;pointerNearPlant=false;petCount=0;playCount=0;
- yaw=frontYaw;yawTarget=frontYaw;standAt=-100;nameConfirmed=false;
+ yaw=frontYaw;yawTarget=frontYaw;standAt=-100;nameConfirmed=false;nameHintShown=false;nameBackSeen=false;
  for(const side of ['left','right']){arms[side].angle=0;arms[side].releaseAt=-100;arms[side].releaseFrom=0;}
  canCarry=false;canHeld=false;waterAngle=40;waterTarget=40;waterFill=0;waterGuided=false;waterPouring=false;waterAligned=false;bloomAt=-100;
  waterFacing=frontYaw;suppressCanClickUntil=-1;suppressArmClickUntil=-1;

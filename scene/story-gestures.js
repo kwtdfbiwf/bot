@@ -5,6 +5,7 @@ const storyGestures={
  'It’s… alive.':['clap',3],
  'We did that. Together.':['nod',1.8],
  'Do I have one?':['tilt',2],
+ 'Could you check?':['shrug',2.4],
  'Does that sound like me?':['self',2.8],
  'Maybe it’s on me somewhere?':['scan',4.4],
  'Can I help this plant?':['tilt',2],
@@ -27,10 +28,12 @@ function storyScanTurn(t){
  return 25*(1-ease((t-2.8)/1.6));
 }
 function storyGesturePose(p){
- const g=storyGesture;if(!g)return p;
- const t=chapterTime-g.started,duration=reduced?.7:g.duration;
- if(t<0||t>=duration)return p;
- const weight=pulse(t,0,reduced?.15:.38,duration-(reduced?.15:.45),duration),motion=reduced?.3:1;
+ const g=storyGesture,t=g?chapterTime-g.started:0,duration=g?(reduced?.7:g.duration):0;
+ const weight=g&&t>=0&&t<duration?pulse(t,0,reduced?.15:.38,duration-(reduced?.15:.45),duration):0,motion=reduced?.3:1;
+ // Move both shoulder pivots, then restore their original anchors on every exit.
+ const shoulderLift=g?.kind==='shrug'?8*weight*motion:0;
+ for(const side of [-1,1]){const name='Robot Arm Pivot '+side;write(name,{position:{y:parts[name].position.y+shoulderLift}});}
+ if(!g||!weight)return p;
  const blend=(key,value)=>p[key]+=(value-p[key])*weight;
  const target={};
  if(g.kind==='scratch'){
@@ -47,6 +50,10 @@ function storyGesturePose(p){
    target.headY=storyScanTurn(t)*.8;target.headX=4;
  }else if(g.kind==='tilt'){
    target.headZ=11*motion;
+ }else if(g.kind==='shrug'){
+   target.leftZ=-25*motion;target.rightZ=25*motion;
+   target.leftX=target.rightX=-12*motion;target.elbowZ=0;target.elbowY=0;
+   target.headZ=-4*motion;target.headX=-4*motion;
  }else if(g.kind==='reach'){
    target.leftX=-48;target.leftZ=30;target.headZ=-5;target.headY=12;
  }else if(g.kind==='point'){

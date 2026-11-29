@@ -43,7 +43,7 @@ async function checkLightFind(controlId,objectId){
 async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(predicate())return;await advance(.1)}throw Error('Timed out at phase '+body.dataset.phase+' / '+body.dataset.chapter)}
 (async()=>{
  await advance(2);
- for(const name of ["Head Shell","Head Bezel","Head Screen"]){
+ for(const name of ["Head Shell","Head Bezel","Head Screen","Body Chest","Body Pelvis","Body Neck","Body Hip 1","Arm -1 Shoulder Armor","Arm 1 Forearm","Arm -1 Hand","Leg -1 Thigh","Leg 1 Shin","Leg 1 Foot"]){
    const material=shaderMaterials.get(name);assert(material,name+" must have an opaque surface");
    assert.equal(material.transparent,false);assert.equal(material.opacity,1);
    assert.equal(material.depthWrite,true);assert.equal(material.depthTest,true);
@@ -130,7 +130,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    await advance(3,false);assert.equal(body.dataset.phase,'search','The hint does not turn on the light');
    for(const [line,kind] of [
      ['Is that little light yours?','scratch'],['It’s… alive.','clap'],['We did that. Together.','nod'],
-     ['Do I have one?','tilt'],['Does that sound like me?','self'],
+     ['Do I have one?','tilt'],['Could you check?','shrug'],['Does that sound like me?','self'],
      ['Maybe it’s on me somewhere?','scan'],['Can I help this plant?','tilt'],
      ['I think we need some water.. Could you find some?','reach'],['Oh look! Something over there.','point'],
      ['I wish I had somewhere to keep this safe.','scratch'],['I’d like to find another.','dance'],
@@ -139,11 +139,12 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
      let finished=false;context.window.testSpeak(line,()=>{finished=true;});
      assert.equal(context.window.testGesture().gesture.kind,kind);
      $('speech-next').onclick();$('speech-next').onclick();assert.equal(finished,false,'Continue must let the gesture finish');
-     const poses=[],handDistances=[],rightHands=[],turns=[],leg=[];
+     const poses=[],handDistances=[],rightHands=[],shoulders=[],turns=[],leg=[];
      for(let i=0;i<46;i++){
        await advance(.1,false);const state=context.window.testGesture();poses.push({...state.pose});rightHands.push(state.right);turns.push(writes.get('Robot').rotation.y);
        handDistances.push(Math.hypot(state.left.x-state.right.x,state.left.y-state.right.y,state.left.z-state.right.z));
        leg.push(writes.get('Robot Leg Pivot 1').rotation.x);
+       shoulders.push([-1,1].map(side=>writes.get('Robot Arm Pivot '+side).position.y));
        for(const v of Object.values(state.pose))assert(Number.isFinite(v),'Gesture poses must remain finite');
        assert.equal($('objective').hidden,true);
      }
@@ -155,6 +156,10 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
      if(kind==='tilt')assert(Math.max(...poses.map(p=>p.headZ))>9);
      if(kind==='reach')assert(Math.min(...poses.map(p=>p.leftX))<-40);
      if(kind==='point')assert(Math.min(...poses.map(p=>p.leftZ))<-80,'His anatomical right arm points screen left');
+     if(kind==='shrug'){
+       for(const side of [0,1]){assert(Math.max(...shoulders.map(p=>p[side]))>109,'Both shoulders must visibly rise');assert.equal(shoulders.at(-1)[side],102,'Shoulders return to their original anchors');}
+       assert(Math.min(...poses.map(p=>p.leftZ))<-23&&Math.max(...poses.map(p=>p.rightZ))>23,'Shrug opens both arms');
+     }
      if(kind==='self'){
        const held=poses.find(p=>p.elbowZ<-85);assert(held,'Self-point folds the elbow inward');
        const hand=rightHands[poses.indexOf(held)];
@@ -178,6 +183,17 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    }
    await checkSeedGaze('carrying');$('soil').onclick();await advance(.1,false);
    assert.equal(body.dataset.chapter,'planting');await checkSeedGaze('planting');
+   await $('preview-name').onclick();await advance(15,false);
+   assert.notEqual(context.window.testPolish().speech?.text,'Maybe turn me around','No premature name hint');
+   await advance(2,false);assert.equal(context.window.testPolish().speech.text,'Maybe turn me around','Name hint appears after waiting');
+   context.window.testSpeak('Still looking.');await advance(20,false);
+   assert.equal(context.window.testPolish().speech.text,'Still looking.','Name hint is shown only once');
+   await $('preview-name').onclick();
+   for(let i=0;i<4;i++)$('turn-milo').onkeydown({key:'ArrowRight',preventDefault(){}});
+   await advance(2,false);assert.equal($('back-name').hidden,false);
+   await advance(18,false);assert.notEqual(context.window.testPolish().speech?.text,'Maybe turn me around','Seeing his back suppresses the hint');
+   $('back-name').onclick();await advance(18,false);
+   assert.notEqual(context.window.testPolish().speech?.text,'Maybe turn me around','A hint cannot overwrite name discovery');
    await $('preview-home').onclick();$('choice').onclick();await until(()=>!$('home-interact').hidden);
    $('home-interact').onclick({detail:0});await advance(1.6,false);
    assert(Math.abs(writes.get('Robot Arm Pivot -1').rotation.z)<3,'The carrying arm lowers after shelving the box');
@@ -188,7 +204,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    await $('preview-seed').onclick();await advance(6,false);
    assert.equal(body.dataset.chapter,'finding');assert.equal(writes.get('Interior Home').visible,false,'A cancelled finale cannot reveal furniture after a jump');
    assert.equal(writes.get('Home Garland Pull').visible,false);assert.equal(body.dataset.storyComplete,'false');
-   console.log('PASS: all requested gestures, pale blue eyes, no objectives/Repeat, cord tap hint, arm lowering and cancelled rug/finale reveals');return;
+   console.log('PASS: dialogue gestures, shrug recovery, one-time name hint, seed gaze, opaque robot materials and cancellation guards');return;
  }
  if(process.argv[2]==='audit-regressions'){
    const speech=()=>context.window.testPolish().speech;

@@ -26,7 +26,7 @@ async function resetPreview(){
  tasks.length=0;enter('waiting');setPhase('boot');armDrag=null;turnDrag=null;canDrag=null;collectionDrag=null;shelfWipe=null;
  gazeActive=false;gazeWeight=0;gazeFrame=0;gazePitch=-8;gazeYaw=frontYaw;reaction='';reactionAt=-100;happyAt=-100;collectionHappyAt=-100;armDialogueAt=-100;
  growth=0;lightPinned=false;pointerNearPlant=false;petCount=0;playCount=0;
- yaw=frontYaw;yawTarget=frontYaw;standAt=-100;nameConfirmed=false;
+ yaw=frontYaw;yawTarget=frontYaw;standAt=-100;nameConfirmed=false;nameHintShown=false;nameBackSeen=false;
  for(const side of ['left','right']){arms[side].angle=0;arms[side].releaseAt=-100;arms[side].releaseFrom=0;}
  canCarry=false;canHeld=false;waterAngle=40;waterTarget=40;waterFill=0;waterGuided=false;waterPouring=false;waterAligned=false;bloomAt=-100;
  waterFacing=frontYaw;suppressCanClickUntil=-1;suppressArmClickUntil=-1;
