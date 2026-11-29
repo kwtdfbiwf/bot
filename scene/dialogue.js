@@ -1,6 +1,6 @@
 let speechLine=null;
 let speechLayoutKey='';
-function resetSpeech(){clearTimeout(typing);speechLine=null;speechTyping=false;speechUntil=0;speechPending=false;$('speech-controls').hidden=true;}
+function resetSpeech(){clearTimeout(typing);speechLine=null;storyGesture=null;speechTyping=false;speechUntil=0;speechPending=false;$('speech-controls').hidden=true;}
 function typeSpeechLine(){
  const line=speechLine;if(!line)return;clearTimeout(typing);speechTyping=true;speechUntil=0;line.n=0;
  function next(){
@@ -16,10 +16,11 @@ function speak(text,done){
  resetSpeech();$('dialogue').hidden=false;$('dialogue').textContent='';
  if(text==='...'){$('dialogue').textContent=text;return;}
  speechLine={text,done,n:0};speechPending=!!done;typeSpeechLine();syncSpeechControls();
+ startStoryGesture(text);
 }
 function syncSpeechControls(){
  const line=speechLine,visible=line&&!$('dialogue').hidden&&line.text.startsWith($('dialogue').textContent)&&$('dialogue').textContent!=='...';
- $('speech-controls').hidden=!visible;$('speech-next').hidden=!speechPending;$('speech-repeat').hidden=!!speechTyping;
+ $('speech-controls').hidden=!visible||!speechPending;$('speech-next').hidden=!speechPending;$('speech-next').disabled=!!line?.finishing;
  layoutSpeech();
 }
 function layoutSpeech(){
@@ -36,10 +37,11 @@ function hideSpeechAfter(seconds,schedule=after){
  schedule(seconds,()=>{if(speechLine===line&&!speechPending){$('dialogue').hidden=true;syncSpeechControls();}});
 }
 $('speech-next').onclick=()=>{
- if(!speechLine||!speechPending)return;
+ if(!speechLine||!speechPending||speechLine.finishing)return;
  if(speechTyping){finishSpeechTyping();return;}
- const done=speechLine.done;speechLine.done=null;speechPending=false;speechUntil=storyNow()+600;syncSpeechControls();done?.();
+ const line=speechLine,wait=storyGesture?Math.max(0,storyGesture.minimum-(chapterTime-storyGesture.started)):0;
+ const finish=()=>{if(speechLine!==line)return;const done=line.done;line.done=null;line.finishing=false;speechPending=false;speechUntil=storyNow()+600;syncSpeechControls();done?.();};
+ if(wait>0){line.finishing=true;syncSpeechControls();after(wait,finish);}else finish();
 };
-$('speech-repeat').onclick=()=>{if(speechLine)typeSpeechLine();};
 // Timed quiet beats wait until the player has finished the preceding line.
 function afterSpeech(seconds,fn){after(seconds,function waitForReading(){if(speechPending||speechTyping)after(.2,waitForReading);else fn();});}

@@ -1,6 +1,10 @@
 // A deliberate downward tug turns on the hanging lamp. Enter/Space retain
 // the button's native accessible activation; a mouse click alone is not a tug.
-let lampPull=null;
+let lampPull=null,lampSwayAt=-100;
+function nudgeLamp(){
+ if(phase!=='search')return;
+ lampSwayAt=chapterTime;pointer(pointerX,pointerY);speak('Perhaps try pulling it.');
+}
 function turnOnLamp(){
  if(phase!=='search')return;
  lampPull=null;$('hanging-light').dataset.pulling='false';$('hanging-light').style.setProperty('--pull','0px');
@@ -24,7 +28,7 @@ function releaseLamp(e,cancelled=false){
  const pull=lampPull;lampPull=null;
  try{pull.el.releasePointerCapture?.(pull.id);}catch{}
  $('hanging-light').dataset.pulling='false';$('hanging-light').style.setProperty('--pull','0px');
- if(!cancelled&&pull.distance>=28)turnOnLamp();
+ if(!cancelled){if(pull.distance>=28)turnOnLamp();else nudgeLamp();}
 }
 window.addEventListener('pointerup',e=>releaseLamp(e));
 window.addEventListener('pointercancel',e=>releaseLamp(e,true));

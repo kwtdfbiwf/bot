@@ -1,7 +1,7 @@
 // Save only recoverable chapter boundaries, never a transient drag or pose.
 const progressKey='milo-story-progress-v1';
 const progressStops=new Set(['play','seed','name','water','moth','cap','shelf','dust','home','rug','lamp','seat','blanket','lights','cosy']);
-const progressStages={intro:'play',play:'play',finding:'seed',carrying:'seed',planting:'seed',growing:'seed','name-intro':'name','name-search':'name','named-play':'water','water-find':'water','water-carry':'water','water-aim':'water','moth-arrival':'moth','moth-coax':'moth','garden-end':'cap','collection-find':'cap','collection-box-find':'cap','collection-offer':'cap','shelf-find':'shelf','shelf-arrive':'dust','shelf-cleaning':'dust','shelf-home':'home','home-box':'home','home-rug-find':'rug','home-rug-unroll':'rug','home-lamp-find':'lamp','home-lamp-hold':'lamp','home-bed-find':'seat','home-cover':'seat','home-blanket-find':'blanket','home-blanket':'blanket','home-connect':'lights','home-quiet':'cosy'};
+const progressStages={intro:'play',play:'play',finding:'seed',carrying:'seed',planting:'seed',growing:'seed','name-intro':'name','name-search':'name','named-play':'water','water-find':'water','water-carry':'water','water-aim':'water','moth-arrival':'moth','moth-coax':'moth','garden-end':'cap','collection-find':'cap','collection-box-find':'cap','collection-offer':'cap','shelf-find':'shelf','shelf-arrive':'dust','shelf-cleaning':'dust','shelf-home':'home','home-box':'home','home-rug-find':'rug','home-rug-fade':'rug','home-lamp-find':'lamp','home-lamp-hold':'lamp','home-bed-find':'seat','home-cover':'seat','home-blanket-find':'blanket','home-blanket':'blanket','home-connect':'lights','home-quiet':'cosy'};
 let lastProgress=null,hostProgress=null;
 function readProgress(){
  try{

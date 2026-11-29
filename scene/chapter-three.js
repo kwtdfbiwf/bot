@@ -16,14 +16,17 @@ async function prepareCollection(){
 }
 const collectionBoot=prepareCollection();
 function offerCollection(){choice('Look a little further',beginCollection);}
-async function beginCollection(){
+async function beginCollection(skipIntro=false){
  if(chapter!=='garden-end')return;await collectionBoot;
  if(!collectionReady){speak('I thought I saw something.',()=>choice('Try again',()=>location.reload()));return;}
- enter('collection-find');reaction='';$('pet').hidden=true;$('five').hidden=true;$('choice').hidden=true;
+ enter('collection-look');reaction='';$('pet').hidden=true;$('five').hidden=true;$('choice').hidden=true;
+ const findCap=()=>{
+ enter('collection-find');
  $('spark').hidden=false;$('collect-cap').hidden=false;capAt=groundInView({x:-235,y:5,z:100});
  revealFoundObject('cap',blueCap,[capEnamel],screenPoint(capAt.x,capAt.y,capAt.z));
  objective('Find what '+chosenName+' sees');
- speak('Something over there.');
+ };
+ if(skipIntro===true)findCap();else speak('Oh look! Something over there.',findCap);
 }
 function carryKeepsake(e){
  if(chapter!=='collection-find'||!canDiscover('cap',e))return;enter('collection-carry');
@@ -45,9 +48,11 @@ function giveKeepsake(){
 }
 function keepKeepsake(){
  if(chapter!=='collection-notice')return;
- enter('collection-box-find');layoutCollectionFinds();collectionHappyAt=chapterTime;$('spark').hidden=false;$('collect-box').hidden=false;
+ enter('collection-box-intro');collectionHappyAt=chapterTime;
+ speak('I’d like to keep this.',()=>speak('I wish I had somewhere to keep this safe.',()=>{
+ enter('collection-box-find');layoutCollectionFinds();$('spark').hidden=false;$('collect-box').hidden=false;
  revealFoundObject('box',keepsakeBox,boxMeshes,screenPoint(boxAt.x,boxAt.y+14,boxAt.z));objective('Find somewhere to keep it safe');
- speak('I’d like to keep this one.');
+ }));
 }
 function carryKeepsakeBox(e){
  if(chapter!=='collection-box-find'||!canDiscover('box',e))return;
@@ -60,9 +65,12 @@ function placeKeepsakeBox(){
  $('collect-box').hidden=true;$('collect-place').hidden=true;$('spark').hidden=true;objective('');
  after(1.1,()=>{
    if(chapter!=='collection-box-settle')return;
+   enter('collection-offer-intro');
+   speak('This can be its place.',()=>speak('Let’s put this in that box.',()=>{
    enter('collection-offer');$('collect-cap').hidden=false;
    $('collect-cap').setAttribute('aria-label','Take the cap from '+chosenName);
-   objective('Put the cap in the box');speak('This can be its place.');
+   objective('Put the cap in the box');
+   }));
  });
 }
 function takeCapFromMilo(){

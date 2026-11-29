@@ -43,6 +43,12 @@ async function prepareRoom(){
  if(!homeRoom||!roomCamera||!roomGround)throw new Error('Missing furnished interior');
  if(oldShell)await update(oldShell.id,{visible:false});
  await applyRoomClearances();
+ // Solid white eyes keep their colour in both the search light and the home.
+ for(const name of ['Head Eye Left','Head Eye Right']){
+   const eye=await spline.findObjectByName(name);if(!eye)continue;
+   try{await spline.setMaterial(eye.id,three=>{const m=new three.MeshBasicNodeMaterial();m.color=new three.Color('#ffffff');m.toneMapped=false;m.transparent=false;m.depthWrite=true;m.depthTest=true;return m;});}
+   catch{await update(eye.id,{material:{color:'#ffffff',layers:[{type:'light',alpha:0}]}});}
+ }
  // The layered contour pass leaks room edges across Milo. Give the three
  // closed head meshes opaque depth-writing surfaces instead.
  for(const [name,color] of [['Head Shell','#eee5d5'],['Head Bezel','#343d50'],['Head Screen','#7793b5']]){

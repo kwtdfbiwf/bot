@@ -97,10 +97,10 @@ function answers(items){
 function beginNaming(){
  if(chapter!=='end')return;
  enter('name-intro');standAt=chapterTime;reaction='';$('pet').hidden=true;$('five').hidden=true;
- speak('You have a name, '+visitor+'.',()=>speak('Do I have one?',()=>{
+ speak('You have a name, '+visitor+'.',()=>speak('Do I have one?',()=>speak('Maybe it’s on me somewhere?',()=>speak('Could you check?',()=>{
    enter('name-search');objective('Find his name');
    $('turn-milo').hidden=false;
- }));
+ }))));
 }
 $('turn-milo').onpointerdown=e=>{
  if(chapter!=='name-search'||e.button>0||e.isPrimary===false||turnDrag)return;
@@ -204,10 +204,10 @@ async function startWatering(){
  if(!waterReady){speak('Could you help me with the plant?',()=>choice('Try again',()=>location.reload()));return;}
  layoutCanHome();waterFacing=Math.round((yaw-frontYaw)/360)*360+frontYaw;
  enter('water-intro');reaction='';$('pet').hidden=true;$('five').hidden=true;$('choice').hidden=true;
- speak('You helped me.',()=>speak('Can I help this plant?',()=>{
+ speak('You helped me.',()=>speak('Can I help this plant?',()=>speak('I think we need some water.. Could you find some?',()=>{
    enter('water-find');canAt={...canHome};revealWateringCan();$('water-can').hidden=false;$('spark').hidden=false;
    objective('Give the watering can to '+chosenName);
- }));
+ })));
 }
 function carryCan(e){
  if(!['water-find','water-carry'].includes(chapter)||(chapter==='water-find'&&!canDiscover('can',e)))return;
@@ -356,6 +356,7 @@ function returnMoth(){
 function chapterTwoTick(now){
  const dt=twoLastFrame?Math.min(.05,(now-twoLastFrame)/1000):0;twoLastFrame=now;
  if(document.hidden)return;frameMobileView(dt);layoutCollectionFinds();
+ if(storyGesture?.kind==='scan')yawTarget=frontYaw+storyScanTurn(chapterTime-storyGesture.started);
  yaw+=(yawTarget-yaw)*(1-Math.exp(-dt*(wateringStates()?3.5:9)));
  if(Math.abs(yaw-yawTarget)<.001)yaw=yawTarget;
  update(parts.Robot.id,{rotation:{y:yaw}});
@@ -416,5 +417,5 @@ function chapterTwoPose(p){
    }
  }
 
- lastPose={...p};refreshArmTargets(p);return p;
+ return p;
 }

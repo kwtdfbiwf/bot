@@ -7,7 +7,7 @@ let pointerNearPlant=false,petCount=0,plantReady=false,chapterFailed=false,seate
 const tasks=[];
 const after=(seconds,fn)=>tasks.push({at:chapterTime+seconds,fn});
 const enter=next=>{chapter=next;chapterAt=chapterTime;document.body.dataset.chapter=next;saveProgress(next);};
-function objective(text){$('objective').hidden=!text;$('objective').replaceChildren();if(text){const s=document.createElement('span');s.textContent='OBJECTIVE';$('objective').append(s,document.createTextNode(text));}}
+function objective(){$('objective').hidden=true;$('objective').replaceChildren();}
 function choice(text,fn){const b=$('choice');b.textContent=text;b.hidden=false;b.onclick=()=>{b.hidden=true;fn();};}
 // Project world positions through the existing portrait camera. UI follows the
 // same fixed framing at every aspect ratio, including narrow touch screens.
@@ -107,7 +107,7 @@ $('pet').onclick=()=>react('pet');$('five').onclick=()=>{if(!ignoreArmClick())re
 function lookAround(){
  if(chapter!=='play')return;enter('looking');$('choice').hidden=true;
  $('pet').hidden=true;$('five').hidden=true;
- speak('Oh. There really isn’t much here, is there?',()=>speak('Can you help me find something?',()=>{
+ speak('Oh. There really isn’t much here, is there?',()=>speak('Maybe we can use your light to find something useful.',()=>{
    enter('finding');objective('Use the light to find the object');
    $('seed').hidden=false;$('seed').style.opacity='0';placeSeed();revealSeed();
  }));
@@ -127,11 +127,11 @@ async function plantSeed(){
  await plantBoot;
  if(!plantReady){$('soil').disabled=false;enter('carrying');speak('Something went wrong. Let’s try again.');choice('Try again',()=>location.reload());return;}
  await update(plant.id,{visible:true,scale:{x:.18,y:.015,z:.18}});
- speak('Maybe it needs your light.',()=>{
+ speak('I wonder how we make it grow',()=>speak('Maybe it needs your light.',()=>{
    enter('growing');objective('');
    $('soil').disabled=false;$('soil').setAttribute('aria-label','Shine light on the planted seed');$('soil').setAttribute('aria-pressed','false');
    $('growth').hidden=false;$('soil').blur();
- });
+ }));
 }
 $('soil').onclick=()=>{
  if(chapter==='carrying'){plantSeed();return;}

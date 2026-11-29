@@ -47,10 +47,10 @@ $('shelf-find').onclick=e=>{
  $('shelf-find').hidden=true;$('spark').hidden=true;objective('');
  update(shelfDustRoot.id,{visible:true});
  homeAfter(.95,()=>{if(chapter==='shelf-arrive')for(const i of [6,7]){shelfDust[i].clean=.3;update(shelfDust[i].object.id,{material:{layers:[{type:'texture',alpha:70}]}});}});
- speak('Someone left a book.',()=>speak('and quite a lot of dust too...',()=>{
+ speak('Woah! That’s big... and dusty',()=>speak('Ooooh a book.',()=>speak('We should clean this.',()=>{
    if(chapter!=='shelf-arrive')return;
    enter('shelf-cleaning');$('shelf-clean').hidden=false;$('shelf-clean').setAttribute('aria-label','Clean the dusty shelf');objective('Clean the shelf');
- }));
+ })));
 };
 function distanceToStroke(p,a,b){
  const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1));
@@ -90,7 +90,7 @@ function wipeShelf(a,b){
    update(dust.object.id,{visible:dust.clean<.98,material:{layers:[{type:'texture',alpha:100*(1-dust.clean)}]}});
  }
  if(changed)puffShelfDust(b.x,b.y);
- if(changed&&!shelfFirstWipe){shelfFirstWipe=true;speak('Oh. That’s the wood underneath.',()=>speak('Mine’s smaller.',()=>{}));}
+ if(changed&&!shelfFirstWipe){shelfFirstWipe=true;speak('Oh. That’s the wood underneath.',()=>{});}
  if(shelfDust.every(d=>d.clean>=.9))finishShelfCleaning();
 }
 function finishShelfCleaning(){

@@ -20,7 +20,7 @@ let previewBusy=false;
 async function resetPreview(){
  await Promise.all([plantBoot,twoBoot,waterBoot,collectionBoot,shelfBoot,roomBoot,homeBoot]);
  if(!plantReady||!twoReady||!waterReady||!collectionReady||!shelfReady)throw new Error('Preview assets are not ready');
- resetSpeech();releaseLamp({},true);storyTimers.clear();cancelMobilePan();mobilePan=0;mobileCameraReady=false;$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
+ resetSpeech();releaseLamp({},true);lampSwayAt=-100;storyTimers.clear();cancelMobilePan();mobilePan=0;mobileCameraReady=false;$('resume').hidden=true;findRegions.clear();speechPending=false;tasks.length=0;speechTyping=false;speechUntil=0;
  releaseArm({});releaseTurn({});releaseCan({type:'pointercancel'});releaseCollectionDrag({},true);releaseShelf({},true);clearShelfFeedback();releaseHomeDrag({},true);await resetHomeStory();
  // Release handlers may schedule a return gesture; discard those too.
  tasks.length=0;enter('waiting');setPhase('boot');armDrag=null;turnDrag=null;canDrag=null;collectionDrag=null;shelfWipe=null;
@@ -98,7 +98,7 @@ async function startPreview(stop){
    enter('moth-coax');mothOffered=true;mothOfferAt=chapterTime-2;$('moth-guide').hidden=false;$('spark').hidden=false;
    objective('Bring the moth to '+chosenName);return;
  }
- if(stop==='cap'){enter('garden-end');await beginCollection();return;}
+ if(stop==='cap'){enter('garden-end');await beginCollection(true);return;}
  boxAt={x:-135,y:0,z:80};capAt={x:-135,y:7,z:80};capInBox=true;collectionSettled=true;
  restoreFoundObject(keepsakeBox,boxMeshes);restoreFoundObject(blueCap,[capEnamel]);
  await update(keepsakeBox.id,{position:boxAt});await update(blueCap.id,{position:capAt});

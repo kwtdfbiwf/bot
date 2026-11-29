@@ -22,7 +22,7 @@ const previewMode=(process.argv[2]||'').startsWith('preview:')?process.argv[2].s
 const phoneMatch=(process.argv[2]||'').match(/^(?:mobile|home-mobile):(\d+)x(\d+)$/),phoneSize=phoneMatch?phoneMatch.slice(1).map(Number):null;
 let reloads=0;const hostMessages=[],host={postMessage:message=>hostMessages.push(message)};
 const context={console,spline,Math,Promise,Error,localStorage:{getItem:k=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');return savedNames.get(k);},setItem:(k,v)=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');savedNames.set(k,v);},removeItem:k=>savedNames.delete(k)},document:{addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)},body,documentElement:root,hidden:false,getElementById:id=>elements.get(id),createElement:()=>new Element('span'),createTextNode:text=>text},innerWidth:phoneSize?.[0]||1280,innerHeight:phoneSize?.[1]||720,performance:{now:()=>now},matchMedia:query=>({matches:!!phoneSize&&query==='(pointer: coarse)'}),location:{reload(){reloads++}},requestAnimationFrame:fn=>{rafs.push(fn)},setTimeout:(fn,delay=0)=>{const id=++timerId;queue.push({id,at:now+delay,fn});return id},clearTimeout:id=>{queue=queue.filter(t=>t.id!==id)},window:{top:host,addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)}}};
-vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testPolish=()=>({speech:speechLine?{text:speechLine.text,pending:speechPending,typing:speechTyping}:null,feet:homeMove?.gait?.feet,gait:homeMove?.gait,actor:{...homeActor},yaw,floorActor:homeFloorActor?.value,floorLamp:homeFloorLamp?.value,floorGarland:homeFloorGarland?.value});window.testMobile=()=>({radius:cursorRadius(),camera:{...storyCamera},gazeX,gazeY,chapter,pan:mobilePan});window.testTime=()=>storyNow();window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
+vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testSpeak=speak;window.testGesture=()=>({gesture:storyGesture,pose:lastPose,left:projectedHand(lastPose,"left"),right:projectedHand(lastPose,"right")});window.testPolish=()=>({speech:speechLine?{text:speechLine.text,pending:speechPending,typing:speechTyping}:null,feet:homeMove?.gait?.feet,gait:homeMove?.gait,actor:{...homeActor},yaw,floorActor:homeFloorActor?.value,floorLamp:homeFloorLamp?.value,floorGarland:homeFloorGarland?.value});window.testMobile=()=>({radius:cursorRadius(),camera:{...storyCamera},gazeX,gazeY,chapter,pan:mobilePan});window.testTime=()=>storyNow();window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
 const $=id=>elements.get(id);
 const project=(x,y,z)=>context.window.testProject(x,y,z);
 async function advance(seconds,read=true){for(let i=0;i<Math.ceil(seconds*60);i++){now+=1000/60;for(let j=0;j<8;j++)await Promise.resolve();const due=queue.filter(t=>t.at<=now);queue=queue.filter(t=>t.at>now);due.forEach(t=>t.fn());const frames=rafs;rafs=[];frames.forEach(fn=>fn(now));if(process.argv[2]!=='polish-dialogue'&&read){const speech=context.window.testPolish?.().speech;if(speech?.pending&&!speech.typing){advance.readAt??=now;if(now-advance.readAt>1100){$('speech-next').onclick();advance.readAt=null;}}else advance.readAt=null;}}for(let j=0;j<12;j++)await Promise.resolve();}
@@ -54,18 +54,68 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  assert.equal(writes.get('Interior Standing Mirror').scale.x,.74);
  assert.equal(writes.get('Interior Tipped Cup').position.y,53.6);
  assert.equal(writes.get('Interior Folded Blanket').position.z,318);
+ if(process.argv[2]==='story-revision'){
+   const speech=()=>context.window.testPolish().speech;
+   assert(!html.includes('id="speech-repeat"'));assert(!html.includes('>OBJECTIVE<'));
+   for(const name of ['Head Eye Left','Head Eye Right'])assert.deepEqual(shaderMaterials.get(name).color.rgb,[1,1,1],'Eyes must be solid white');
+   $('wake').onclick();await advance(2);$('wake').onclick();await advance(2);
+   $('visitor-name').value='Alex';$('name-form').onsubmit({preventDefault(){}});await until(()=>body.dataset.phase==='search');
+   $('switch').onpointerdown({pointerId:51,button:0,clientY:250,currentTarget:$('switch')});
+   events.pointerup.forEach(fn=>fn({pointerId:51}));await advance(.15,false);
+   assert.equal(body.dataset.phase,'search');assert.equal(speech().text,'Perhaps try pulling it.');
+   const sway=$('hanging-light').style.transform;await advance(.25,false);assert.notEqual($('hanging-light').style.transform,sway,'A tap sways the cord');
+   await advance(3,false);assert.equal(body.dataset.phase,'search','The hint does not turn on the light');
+   for(const [line,kind] of [
+     ['Is that little light yours?','scratch'],['It’s… alive.','clap'],['We did that. Together.','nod'],
+     ['Maybe it’s on me somewhere?','scan'],['Can I help this plant?','tilt'],
+     ['I think we need some water.. Could you find some?','reach'],['Oh look! Something over there.','point'],
+     ['I wish I had somewhere to keep this safe.','scratch'],['I’d like to find another.','dance'],
+     ['Woah! That’s big... and dusty','wave'],['We should clean this.','scratch'],['Oh. Something is caught on my foot.','foot']]){
+     await $('preview-play').onclick();await advance(.1,false);
+     let finished=false;context.window.testSpeak(line,()=>{finished=true;});
+     assert.equal(context.window.testGesture().gesture.kind,kind);
+     $('speech-next').onclick();$('speech-next').onclick();assert.equal(finished,false,'Continue must let the gesture finish');
+     const poses=[],handDistances=[],turns=[],leg=[];
+     for(let i=0;i<46;i++){
+       await advance(.1,false);const state=context.window.testGesture();poses.push({...state.pose});turns.push(writes.get('Robot').rotation.y);
+       handDistances.push(Math.hypot(state.left.x-state.right.x,state.left.y-state.right.y,state.left.z-state.right.z));
+       leg.push(writes.get('Robot Leg Pivot 1').rotation.x);
+       for(const v of Object.values(state.pose))assert(Number.isFinite(v),'Gesture poses must remain finite');
+       assert.equal($('objective').hidden,true);
+     }
+     assert(finished,line+' must release progression');
+     if(kind==='scratch')assert(Math.min(...poses.map(p=>p.leftZ))<-145,'Scratching reaches his temple');
+     if(kind==='clap'){assert(Math.min(...handDistances)<25,'Clapping palms must meet');assert(Math.max(...handDistances)>90,'Palms must open between claps');}
+     if(kind==='nod')assert(Math.max(...poses.map(p=>p.headX))-Math.min(...poses.map(p=>p.headX))>6);
+     if(kind==='scan'){assert(Math.min(...turns)<0&&Math.max(...turns)>30,'The whole body looks both ways');assert(Math.abs(turns.at(-1)-11)<1);}
+     if(kind==='tilt')assert(Math.max(...poses.map(p=>p.headZ))>9);
+     if(kind==='reach')assert(Math.min(...poses.map(p=>p.leftX))<-40);
+     if(kind==='point')assert(Math.min(...poses.map(p=>p.leftZ))<-80,'His anatomical right arm points screen left');
+     if(kind==='dance')assert(Math.min(...poses.map(p=>p.bodyZ))<-3&&Math.max(...poses.map(p=>p.bodyZ))>3);
+     if(kind==='wave')assert(Math.min(...poses.map(p=>p.leftZ))<-100&&Math.max(...poses.map(p=>p.rightZ))>100);
+     if(kind==='foot')assert(Math.min(...leg)<-15&&Math.abs(leg.at(-1))<1,'The caught foot waves and returns to the floor');
+   }
+   await $('preview-home').onclick();$('choice').onclick();await until(()=>!$('home-interact').hidden);
+   $('home-interact').onclick({detail:0});await advance(1.6,false);
+   assert(Math.abs(writes.get('Robot Arm Pivot -1').rotation.z)<3,'The carrying arm lowers after shelving the box');
+   await $('preview-rug').onclick();$('home-find').onclick();await advance(.2,false);
+   await $('preview-play').onclick();await advance(3,false);
+   assert.equal($('chapter-fade').hidden,true);assert.equal(writes.get('Interior Fringed Rug').visible,false,'Leaving a fade cannot reveal a rug in another chapter');
+   console.log('PASS: all requested gestures, white eyes, no objectives/Repeat, cord tap hint, arm lowering and cancelled rug fade');return;
+ }
  if(process.argv[2]==='audit-regressions'){
    const speech=()=>context.window.testPolish().speech;
    const next=()=>{if(speech()?.typing)$('speech-next').onclick();$('speech-next').onclick();};
    await $('preview-shelf').onclick();$('shelf-find').onclick({detail:0});await advance(5,false);
    assert.equal(body.dataset.chapter,'shelf-arrive');assert.equal($('shelf-clean').hidden,true,'Cleaning must wait for both intro lines');
-   assert.equal(speech().text,'Someone left a book.');next();await advance(4,false);
-   assert.equal(body.dataset.chapter,'shelf-arrive');assert.equal(speech().text,'and quite a lot of dust too...');next();await advance(.2,false);
+   assert.equal(speech().text,'Woah! That’s big... and dusty');next();await advance(4,false);
+   assert.equal(body.dataset.chapter,'shelf-arrive');assert.equal(speech().text,'Ooooh a book.');next();await advance(3,false);
+   assert.equal(speech().text,'We should clean this.');next();await advance(.2,false);
    assert.equal(body.dataset.chapter,'shelf-cleaning');assert.equal($('shelf-clean').hidden,false);
    $('shelf-clean').onkeydown({key:'ArrowRight',preventDefault(){}});await advance(2,false);
    for(let i=0;i<60&&body.dataset.chapter==='shelf-cleaning';i++)$('shelf-clean').onkeydown({key:'ArrowRight',preventDefault(){}});
    await advance(2,false);assert.equal(speech().text,'Oh. That’s the wood underneath.','Finishing the wipe must preserve its unread reaction');
-   next();await advance(2,false);assert.equal(speech().text,'Mine’s smaller.');next();await advance(.3,false);
+   next();await advance(2,false);
    assert.equal(speech().text,'There’s a book already.');
    // Restore a real saved boundary, including assets whose authored defaults differ.
    await $('preview-restart').onclick();savedNames.set('milo-story-progress-v1',JSON.stringify({version:1,stop:'lights',visitor:'Alex',name:'Pip',rug:0,blanket:'bed'}));
@@ -95,16 +145,16 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    $('visitor-name').value='Alex';$('name-form').onsubmit({preventDefault(){}});await advance(15);
    assert.equal(body.dataset.phase,'greeting','Dialogue must wait for the player');
    assert.equal($('dialogue').textContent,'Hello, Alex.');assert.equal($('speech-controls').hidden,false);
-   $('speech-repeat').onclick();await advance(.1);assert($('dialogue').textContent.length<12,'Repeat replays the current line');
-   $('speech-next').onclick();assert.equal($('dialogue').textContent,'Hello, Alex.','The first press completes typing');
+   assert(!html.includes('id="speech-repeat"'),'Repeat is removed from the UI');
    assert.equal(body.dataset.phase,'greeting');$('speech-next').onclick();await advance(20);
    assert.equal(body.dataset.phase,'greeting','The next line also waits');assert($('dialogue').textContent.includes('kind of dark'));
+   $('speech-next').onclick();await advance(5);assert.equal($('dialogue').textContent,'Could you perhaps find some light?');
    $('speech-next').onclick();assert.equal(body.dataset.phase,'search');
    $('switch').onclick({detail:0});await advance(20);assert.equal($('dialogue').textContent,'That’s better.','A scheduled line cannot replace unread dialogue');
    $('speech-next').onclick();await advance(2);assert($('dialogue').textContent.includes('still here'));
    await $('preview-cosy').onclick();await advance(1);assert.equal($('speech-controls').hidden,true,'A jump clears old controls');
    await $('preview-play').onclick();await advance(1);assert.equal($('hanging-light').hidden,true,'Previews cannot revive the screen-pinned cord');
-   assert.equal(writes.get('Opening Pull Cord').visible,true);console.log('PASS: manual dialogue advance, finish typing, repeat, protected reading and preview cleanup');return;
+   assert.equal(writes.get('Opening Pull Cord').visible,true);console.log('PASS: manual dialogue advance, finish typing, protected reading and preview cleanup');return;
  }
  if(process.argv[2]==='polish-previews'){
    let baseline=null;
@@ -162,7 +212,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    assert.equal($('preview-menu').hidden,false,'The mobile chapter shortcut must open the menu without a keyboard');$('preview-close').onclick();
    await $('preview-cap').onclick();await advance(2);
    reachable('collect-cap');const cap={...writes.get('Blue Bottle Cap').position};assert(project(cap.x,cap.y,cap.z).x>=45,'The cap mesh itself must stay on screen');
-   $('collect-cap').onclick();$('collect-hand').onclick();await until(()=>!$('answers').hidden);$('answers').children[0].onclick();await advance(.2);reachable('collect-box');
+   $('collect-cap').onclick();$('collect-hand').onclick();await until(()=>!$('answers').hidden);$('answers').children[0].onclick();await until(()=>body.dataset.chapter==='collection-box-find');await advance(.2);reachable('collect-box');
    const keptBox={...writes.get('Keepsake Box').position};assert(project(keptBox.x,keptBox.y,keptBox.z).x>=55,'The box mesh itself must stay on screen');
    await $('preview-water').onclick();await advance(2);reachable('water-can');
    const face=project(0,317,75),upper={clientX:context.innerWidth*.8,clientY:Math.max(40,face.y-110),pointerId:41,pointerType:'touch',isPrimary:true};
@@ -181,7 +231,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
      if(height>width&&['home','rug','blanket','lights','cosy'].includes(checkpoint))assert(Math.abs(feet.y-head.y)>height*.22,'Milo must remain readable, rather than shrinking outside the house');
      if(checkpoint==='shelf')reachable('shelf-find');
      if(checkpoint==='home')reachable('shelf-book');
-     if(checkpoint==='rug')reachable('home-interact');
+     if(checkpoint==='rug')reachable('home-find');
      if(checkpoint==='lamp'){await until(()=>body.dataset.chapter==='home-lamp-hold');await advance(2);reachable('home-interact');assert($('dialogue').hidden);}
      if(checkpoint==='seat'){await advance(6);reachable('home-interact');}
      if(checkpoint==='blanket')reachable('home-find');
@@ -223,7 +273,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    await $('continue-story').onclick();await advance(.3);
    assert.equal($('resume').hidden,true);assert.equal($('error').hidden,true);
    const stop=process.argv[2]==='interactions'?'cosy':process.argv[2].slice(7);
-   const stages={play:'play',seed:'finding',name:'name-search',water:'water-find',moth:'moth-coax',cap:'collection-find',shelf:'shelf-find',dust:'shelf-arrive',home:'shelf-home',rug:'home-rug-unroll',lamp:'home-lamp-approach',seat:'home-cover',blanket:'home-blanket-find',lights:'home-connect',cosy:'home-quiet'};
+   const stages={play:'play',seed:'finding',name:'name-search',water:'water-find',moth:'moth-coax',cap:'collection-find',shelf:'shelf-find',dust:'shelf-arrive',home:'shelf-home',rug:'home-rug-find',lamp:'home-lamp-approach',seat:'home-cover',blanket:'home-blanket-find',lights:'home-connect',cosy:'home-quiet'};
    assert.equal(body.dataset.chapter,stages[stop]);
    assert.equal(JSON.parse(savedNames.get('milo-story-progress-v1')).visitor,'Alee');
    if(process.argv[2]!=='interactions'){
@@ -358,41 +408,20 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    await until(()=>body.dataset.chapter==='home-rug-find');
    assert.equal(writes.get('Interior Travel Chest').visible,false,'Future furniture must stay hidden');
    assert.equal(writes.get('Interior Roof Rafter -1 -230').visible,false);
-   await checkLightFind('home-find','Home Rolled Rug');$('home-find').onclick();await advance(.1);
-   assert.equal(body.dataset.chapter,'home-rug-unroll');
-   const rugStart=project(0,32,75);
-   const rugTravel=Math.max(70,project(0,32,555).y-rugStart.y);
-   if(phoneHome)assert(rugStart.y+rugTravel*.25<context.innerHeight,'The manual half-unroll gesture must fit on screen');
-   $('home-interact').onpointerdown({pointerId:101,button:0,currentTarget:$('home-interact'),clientX:rugStart.x,clientY:rugStart.y});
-   for(const fn of events.pointermove)fn({pointerId:101,clientX:rugStart.x,clientY:rugStart.y+rugTravel*.25});
-   await advance(.1);
-   assert(writes.get('Home Rolled Rug').scale.y<1&&writes.get('Home Rolled Rug').scale.y>0,'The roll must shrink as the carpet opens');
-   assert(writes.get('Home Rolled Rug').position.y<32,'The shrinking roll must remain on the floor');
-   const rollMaterial=shaderMaterials.get('Home Rug Roll Cloth');
-   assert.equal(rollMaterial.transparent,true);
-   assert(Math.abs(rollMaterial.opacityNode.value-.5)<.001,'The roll must be fading at a quarter unrolled');
-   for(const fn of events.pointercancel)fn({pointerId:101});
-   assert.equal(body.dataset.chapter,'home-rug-unroll','Cancelling a partial roll must not complete it');
-   if(dragMode){
-     $('home-interact').onpointerdown({pointerId:102,button:0,currentTarget:$('home-interact'),clientX:rugStart.x,clientY:rugStart.y});
-     for(const fn of events.pointermove)fn({pointerId:102,clientX:rugStart.x,clientY:rugStart.y+rugTravel*.25});
-   }else for(let i=0;i<2;i++)$('home-interact').onclick({detail:0});
-   await advance(.1);
-   assert.equal(body.dataset.chapter,'home-rug-auto','Crossing halfway must start automatic unrolling');
-   assert.equal(writes.get('Home Rolled Rug').visible,false,'The rolled section must disappear halfway through unrolling');
-   assert.equal(rollMaterial.opacityNode.value,0);
-   const autoProgress=writes.get('Interior Fringed Rug').scale.z;
-   assert(autoProgress>.5&&autoProgress<1,'Automatic unrolling must animate the second half rather than snap open');
-   assert.equal($('home-interact').hidden,true,'The user should be able to let go once the rug takes over');
-   for(const fn of events.pointermove)fn({pointerId:102,clientX:rugStart.x,clientY:rugStart.y});
-   for(const fn of events.pointercancel)fn({pointerId:102});
-   await advance(.35);
-   assert(writes.get('Interior Fringed Rug').scale.z>autoProgress,'Releasing or moving back must not interrupt automatic unrolling');
-   await until(()=>!$('home-choices').hidden);
+   assert.equal(writes.get('Interior Fringed Rug').visible,false);
+   await checkLightFind('home-find','Home Loose Thread');$('home-find').onclick();await advance(.3,false);
+   assert.equal(body.dataset.chapter,'home-rug-fade');assert.equal($('chapter-fade').hidden,false);
+   assert(Number($('chapter-fade').style.opacity)>0&&Number($('chapter-fade').style.opacity)<1,'Fade must be gradual');
+   assert.equal(writes.get('Interior Fringed Rug').visible,false,'The rug cannot appear before the screen is black');
+   await advance(.5,false);assert.equal(Number($('chapter-fade').style.opacity),1);
+   assert.equal(writes.get('Interior Fringed Rug').visible,true,'The rug is revealed beneath the blackout');
+   assert.equal(writes.get('Interior Fringed Rug').scale.z,1,'The rug is fully open without an unroll animation');
    assert.equal(writes.get('Home Rolled Rug').visible,false);
-   assert.equal(writes.get('Home Rug Roll Cloth').visible,false,'No rolled cloth should remain after unrolling');
-   assert.equal(writes.get('Interior Fringed Rug').scale.z,1,'The finished carpet must remain fully open');
-   $(dragMode?'home-a':'home-b').onclick();
+   for(const fn of events.pointercancel)fn({pointerId:101});
+   await advance(.5,false);assert(Number($('chapter-fade').style.opacity)<1,'The room fades back in');
+   await until(()=>body.dataset.chapter==='home-rug-settle');assert.equal($('chapter-fade').hidden,true);
+   assert.equal($('home-choices').hidden,true,'There is no rug straightening interruption');
+   const rollMaterial=shaderMaterials.get('Home Rug Roll Cloth');
    await until(()=>body.dataset.chapter==='home-cable-find');$('home-find').onclick();
    await until(()=>body.dataset.chapter==='home-lamp-find');$('home-find').onclick();
    await until(()=>body.dataset.chapter==='home-lamp-hold',30);
@@ -447,7 +476,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    await $('preview-'+previewMode).onclick();
    if(previewMode==='dust')await until(()=>body.dataset.chapter==='shelf-cleaning');
    await advance(.1);
-   const expected={play:'play',seed:'finding',name:'name-search',water:'water-find',moth:'moth-coax',cap:'collection-find',shelf:'shelf-find',dust:'shelf-cleaning',home:'shelf-home',room:'shelf-home',rug:'home-rug-unroll',lamp:'home-lamp-approach',seat:'home-cover',blanket:'home-blanket-find',lights:'home-connect',cosy:'home-quiet'};
+   const expected={play:'play',seed:'finding',name:'name-search',water:'water-find',moth:'moth-coax',cap:'collection-find',shelf:'shelf-find',dust:'shelf-cleaning',home:'shelf-home',room:'shelf-home',rug:'home-rug-find',lamp:'home-lamp-approach',seat:'home-cover',blanket:'home-blanket-find',lights:'home-connect',cosy:'home-quiet'};
    assert.equal(body.dataset.phase,'lit');assert.equal(body.dataset.chapter,expected[previewMode]);
    assert.equal($('wake').hidden,true,'Preview must never show the wake button');
    assert.equal(writes.get('Interior Home').visible,['room','rug','lamp','seat','blanket','lights','cosy'].includes(previewMode),'Only room checkpoints reveal the earned interior');
@@ -463,11 +492,11 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    for(const fn of events.keydown)fn({key:'P',shiftKey:true,target:{tagName:'INPUT'},preventDefault(){}});
    assert.equal($('preview-menu').hidden,true,'Typing a name must not open preview');
    if(previewMode==='rug'){
-     for(let i=0;i<3;i++)$('home-interact').onclick({detail:0});await advance(.2);
-     assert.equal(body.dataset.chapter,'home-rug-auto');
+     $('home-find').onclick();await advance(.2);
+     assert.equal(body.dataset.chapter,'home-rug-fade');
    }
    await $('preview-dust').onclick();await until(()=>body.dataset.chapter==='shelf-cleaning');
-   if(previewMode==='rug'){await advance(2);assert.equal(body.dataset.chapter,'shelf-cleaning','Jumping away must cancel automatic rug completion');}
+   if(previewMode==='rug'){await advance(2);assert.equal(body.dataset.chapter,'shelf-cleaning','Jumping away must cancel the rug reveal');assert.equal($('chapter-fade').hidden,true);}
    assert.equal(writes.get('Cozy Shelf Dust').visible,true,'Repeated jump restores dust');
    await $('preview-home').onclick();await advance(.2);
    assert.equal(writes.get('Cozy Shelf Dust').visible,false);
@@ -494,7 +523,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  const idleUpdates=updateCount;await advance(2);assert.equal(updateCount,idleUpdates,'Sleeping pose must not resend unchanged scene properties');
  $('wake').onclick();await advance(2);$('wake').onclick();await advance(2);
  assert.equal(body.dataset.phase,'name');$('visitor-name').value='Alex';$('name-form').onsubmit({preventDefault(){}});
- await until(()=>body.dataset.phase==='search');assert.equal($('objective').hidden,false);
+ await until(()=>body.dataset.phase==='search');assert.equal($('objective').hidden,true);
  $('switch').onclick({detail:1});assert.equal(body.dataset.phase,'search','A click must not substitute for pulling the cord');
  $('switch').onpointerdown({pointerId:40,button:0,clientY:250,currentTarget:$('switch')});
  for(const fn of events.pointermove)fn({pointerId:40,clientX:1050,clientY:300});
@@ -622,7 +651,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  }else{
    $('water-can').onclick();assert.equal(body.dataset.chapter,'water-carry');$('water-hand').onclick();
  }
- assert.equal(body.dataset.chapter,'water-aim');assert.equal($('objective').children.at(-1),'Water the plant','The same watering objective must continue through hand guidance');
+ assert.equal(body.dataset.chapter,'water-aim');assert.equal($('objective').hidden,true,'Watering uses Milo’s dialogue without an objective label');
  assert.equal($('choice').hidden,true,'Watering must not require an aim button');
  await advance(6);
  traceHead=false;
@@ -661,7 +690,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  assert.equal(writes.get('Water Drops').visible,false);assert.equal(writes.get('Garden Flower').visible,true);
  await until(()=>body.dataset.chapter==='water-done');
  assert(writes.get('Flower Petal 0').scale.x>.95,'Petals must visibly open after watering');
- await until(()=>body.dataset.chapter==='moth-coax');await until(()=>!$('moth-guide').hidden);assert.equal($('objective').children.at(-1),'Bring the moth to '+(nickname?'Pip':'Milo'));
+ await until(()=>body.dataset.chapter==='moth-coax');await until(()=>!$('moth-guide').hidden);assert.equal($('objective').hidden,true);
  $('moth-guide').onclick();await until(()=>body.dataset.chapter==='moth-landed');
  assert(writes.get('Robot Arm Pivot 1').rotation.z>50,'The offered hand must stay raised as the moth lands');
  await until(()=>!$('answers').hidden);
@@ -676,7 +705,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  assert.equal(writes.get('Chapter One Plant').visible,true);assert.equal(writes.get('Garden Moth').position.z,86,'The perched moth must sit in front of the blossom');
  await until(()=>!$('choice').hidden&&$('choice').textContent==='Look a little further');
  $('choice').onclick();await until(()=>body.dataset.chapter==='collection-find');
- assert.equal($('objective').children.at(-1),'Find what '+(nickname?'Pip':'Milo')+' sees');
+ assert.equal($('objective').hidden,true);
  await checkLightFind('collect-cap','Blue Bottle Cap');assert.equal(writes.get('Keepsake Box').visible,false);
  const capPickup={x:parseFloat($('collect-cap').style.left),y:parseFloat($('collect-cap').style.top)};
  $('collect-cap').onpointerdown({pointerId:20,button:0,currentTarget:$('collect-cap'),clientX:capPickup.x,clientY:capPickup.y});
@@ -696,7 +725,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  await until(()=>!$('answers').hidden&&body.dataset.chapter==='collection-notice');
  assert.equal(writes.get('Blue Bottle Cap').visible,true,'His first find must never be discarded');
  $('answers').children.find(b=>b.textContent===(nickname?'You can choose.':'Of course.')).onclick();
- assert.equal(body.dataset.chapter,'collection-box-find');await checkLightFind('collect-box','Keepsake Box');
+ await until(()=>body.dataset.chapter==='collection-box-find');await checkLightFind('collect-box','Keepsake Box');
  $('collect-box').onpointerdown({pointerId:22,button:0,currentTarget:$('collect-box'),clientX:300,clientY:480});
  for(const fn of events.pointermove)fn({pointerId:22,clientX:420,clientY:400});
  for(const fn of events.pointercancel)fn({pointerId:22});
