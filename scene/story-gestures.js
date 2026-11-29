@@ -4,6 +4,8 @@ const storyGestures={
  'Is that little light yours?':['scratch',2.6],
  'It’s… alive.':['clap',3],
  'We did that. Together.':['nod',1.8],
+ 'Do I have one?':['tilt',2],
+ 'Does that sound like me?':['self',2.8],
  'Maybe it’s on me somewhere?':['scan',4.4],
  'Can I help this plant?':['tilt',2],
  'I think we need some water.. Could you find some?':['reach',2.8],
@@ -49,6 +51,9 @@ function storyGesturePose(p){
    target.leftX=-48;target.leftZ=30;target.headZ=-5;target.headY=12;
  }else if(g.kind==='point'){
    target.leftZ=-88;target.leftX=-12;target.headY=-22;target.headX=1;
+ }else if(g.kind==='self'){
+   // Fold the elbow inward; the hand stops just in front of his chest.
+   target.rightX=-55;target.rightZ=-10;target.elbowZ=-90;target.elbowY=30;
  }else if(g.kind==='dance'){
    const beat=Math.sin(t*6)*motion;
    target.bodyZ=beat*5;target.bodyY=Math.abs(beat)*2;target.headZ=-beat*4;

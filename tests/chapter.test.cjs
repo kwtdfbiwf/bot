@@ -130,6 +130,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    await advance(3,false);assert.equal(body.dataset.phase,'search','The hint does not turn on the light');
    for(const [line,kind] of [
      ['Is that little light yours?','scratch'],['It’s… alive.','clap'],['We did that. Together.','nod'],
+     ['Do I have one?','tilt'],['Does that sound like me?','self'],
      ['Maybe it’s on me somewhere?','scan'],['Can I help this plant?','tilt'],
      ['I think we need some water.. Could you find some?','reach'],['Oh look! Something over there.','point'],
      ['I wish I had somewhere to keep this safe.','scratch'],['I’d like to find another.','dance'],
@@ -138,9 +139,9 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
      let finished=false;context.window.testSpeak(line,()=>{finished=true;});
      assert.equal(context.window.testGesture().gesture.kind,kind);
      $('speech-next').onclick();$('speech-next').onclick();assert.equal(finished,false,'Continue must let the gesture finish');
-     const poses=[],handDistances=[],turns=[],leg=[];
+     const poses=[],handDistances=[],rightHands=[],turns=[],leg=[];
      for(let i=0;i<46;i++){
-       await advance(.1,false);const state=context.window.testGesture();poses.push({...state.pose});turns.push(writes.get('Robot').rotation.y);
+       await advance(.1,false);const state=context.window.testGesture();poses.push({...state.pose});rightHands.push(state.right);turns.push(writes.get('Robot').rotation.y);
        handDistances.push(Math.hypot(state.left.x-state.right.x,state.left.y-state.right.y,state.left.z-state.right.z));
        leg.push(writes.get('Robot Leg Pivot 1').rotation.x);
        for(const v of Object.values(state.pose))assert(Number.isFinite(v),'Gesture poses must remain finite');
@@ -154,10 +155,29 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
      if(kind==='tilt')assert(Math.max(...poses.map(p=>p.headZ))>9);
      if(kind==='reach')assert(Math.min(...poses.map(p=>p.leftX))<-40);
      if(kind==='point')assert(Math.min(...poses.map(p=>p.leftZ))<-80,'His anatomical right arm points screen left');
+     if(kind==='self'){
+       const held=poses.find(p=>p.elbowZ<-85);assert(held,'Self-point folds the elbow inward');
+       const hand=rightHands[poses.indexOf(held)];
+       assert(hand.x>10&&hand.x<50&&hand.y>195&&hand.y<225&&hand.z>35&&hand.z<75,'Self-point hand stays just in front of his chest');
+       assert(Math.abs(poses.at(-1).rightZ)<3&&Math.abs(poses.at(-1).elbowZ)<1,'Self-point returns the arm to rest');
+     }
      if(kind==='dance')assert(Math.min(...poses.map(p=>p.bodyZ))<-3&&Math.max(...poses.map(p=>p.bodyZ))>3);
      if(kind==='wave')assert(Math.min(...poses.map(p=>p.leftZ))<-100&&Math.max(...poses.map(p=>p.rightZ))>100);
      if(kind==='foot')assert(Math.min(...leg)<-15&&Math.abs(leg.at(-1))<1,'The caught foot waves and returns to the floor');
    }
+   await $('preview-seed').onclick();await advance(.2,false);
+   $('seed').onclick({detail:0});await advance(.2,false);assert.equal(body.dataset.chapter,'carrying');
+   async function checkSeedGaze(stage){
+     for(const fn of events.pointermove)fn({isPrimary:true,clientX:0,clientY:0});await advance(.7,false);
+     const upLeft={...writes.get('Robot Head Pivot').rotation};
+     for(const fn of events.pointermove)fn({isPrimary:true,clientX:1280,clientY:720});await advance(.7,false);
+     const downRight={...writes.get('Robot Head Pivot').rotation};
+     assert(downRight.y-upLeft.y>35,stage+' follows the light horizontally even while speaking');
+     assert(downRight.x-upLeft.x>25,stage+' follows the light vertically even while speaking');
+     assert.equal(body.dataset.chapter,stage,'Gaze must not advance the story');
+   }
+   await checkSeedGaze('carrying');$('soil').onclick();await advance(.1,false);
+   assert.equal(body.dataset.chapter,'planting');await checkSeedGaze('planting');
    await $('preview-home').onclick();$('choice').onclick();await until(()=>!$('home-interact').hidden);
    $('home-interact').onclick({detail:0});await advance(1.6,false);
    assert(Math.abs(writes.get('Robot Arm Pivot -1').rotation.z)<3,'The carrying arm lowers after shelving the box');
