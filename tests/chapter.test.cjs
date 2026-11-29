@@ -120,7 +120,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  if(process.argv[2]==='story-revision'){
    const speech=()=>context.window.testPolish().speech;
    assert(!html.includes('id="speech-repeat"'));assert(!html.includes('>OBJECTIVE<'));
-   for(const name of ['Head Eye Left','Head Eye Right'])assert.deepEqual(shaderMaterials.get(name).color.rgb,[1,1,1],'Eyes must be solid white');
+   for(const name of ['Head Eye Left','Head Eye Right'])assert.deepEqual(shaderMaterials.get(name).color.rgb,[217/255,240/255,1],'Eyes must be very pale blue');
    $('wake').onclick();await advance(2);$('wake').onclick();await advance(2);
    $('visitor-name').value='Alex';$('name-form').onsubmit({preventDefault(){}});await until(()=>body.dataset.phase==='search');
    $('switch').onpointerdown({pointerId:51,button:0,clientY:250,currentTarget:$('switch')});
@@ -168,7 +168,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    await $('preview-seed').onclick();await advance(6,false);
    assert.equal(body.dataset.chapter,'finding');assert.equal(writes.get('Interior Home').visible,false,'A cancelled finale cannot reveal furniture after a jump');
    assert.equal(writes.get('Home Garland Pull').visible,false);assert.equal(body.dataset.storyComplete,'false');
-   console.log('PASS: all requested gestures, white eyes, no objectives/Repeat, cord tap hint, arm lowering and cancelled rug/finale reveals');return;
+   console.log('PASS: all requested gestures, pale blue eyes, no objectives/Repeat, cord tap hint, arm lowering and cancelled rug/finale reveals');return;
  }
  if(process.argv[2]==='audit-regressions'){
    const speech=()=>context.window.testPolish().speech;
