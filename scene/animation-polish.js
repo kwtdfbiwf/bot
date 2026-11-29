@@ -30,7 +30,7 @@ function layoutOpeningCord(){
  const a=screenPoint(openingCordTop.x,openingCordTop.y,openingCordTop.z),b=screenPoint(openingCordEnd.x,openingCordEnd.y,openingCordEnd.z),length=Math.hypot(b.x-a.x,b.y-a.y);
  const elapsed=chapterTime-lampSwayAt,sway=!reduced&&elapsed>=0&&elapsed<3?Math.sin(elapsed*8)*5*Math.exp(-elapsed*1.6):0;
  const el=$('hanging-light');el.style.left=(a.x-24)+'px';el.style.top=a.y+'px';el.style.height=(length+28)+'px';el.style.transform='rotate('+(-Math.atan2(b.x-a.x,b.y-a.y)*180/Math.PI+sway)+'deg)';el.style.setProperty('--cord-length',length+'px');
- el.hidden=phase!=='search';if(openingCord)update(openingCord.id,{visible:phase==='lit'});
+ el.hidden=phase!=='search';if(openingCord)update(openingCord.id,{visible:phase==='lit'&&!homeShortFinale});
 }
 function placementCursor(){return {x:pointerX,y:pointerY};}
 function showPlacementCursor(cursor,point,g){

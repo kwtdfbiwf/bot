@@ -1,13 +1,14 @@
 // Save only recoverable chapter boundaries, never a transient drag or pose.
 const progressKey='milo-story-progress-v1';
-const progressStops=new Set(['play','seed','name','water','moth','cap','shelf','dust','home','rug','lamp','seat','blanket','lights','cosy']);
-const progressStages={intro:'play',play:'play',finding:'seed',carrying:'seed',planting:'seed',growing:'seed','name-intro':'name','name-search':'name','named-play':'water','water-find':'water','water-carry':'water','water-aim':'water','moth-arrival':'moth','moth-coax':'moth','garden-end':'cap','collection-find':'cap','collection-box-find':'cap','collection-offer':'cap','shelf-find':'shelf','shelf-arrive':'dust','shelf-cleaning':'dust','shelf-home':'home','home-box':'home','home-rug-find':'rug','home-rug-fade':'rug','home-lamp-find':'lamp','home-lamp-hold':'lamp','home-bed-find':'seat','home-cover':'seat','home-blanket-find':'blanket','home-blanket':'blanket','home-connect':'lights','home-quiet':'cosy'};
+const progressStops=new Set(['play','seed','name','water','moth','cap','shelf','dust','home','rug','finale','lamp','seat','blanket','lights','cosy']);
+const resumeStoryStop=stop=>['water','moth'].includes(stop)?'cap':['lamp','seat','blanket','lights'].includes(stop)?'finale':stop;
+const progressStages={intro:'play',play:'play',finding:'seed',carrying:'seed',planting:'seed',growing:'seed',grown:'name','name-intro':'name','name-search':'name','named-play':'cap','water-find':'water','water-carry':'water','water-aim':'water','moth-arrival':'moth','moth-coax':'moth','garden-end':'cap','collection-look':'cap','collection-find':'cap','collection-box-find':'cap','collection-offer':'cap','shelf-find':'shelf','shelf-arrive':'dust','shelf-cleaning':'dust','shelf-home':'home','home-box':'home','home-rug-find':'rug','home-rug-fade':'rug','home-lamp-find':'lamp','home-lamp-hold':'lamp','home-bed-find':'seat','home-cover':'seat','home-blanket-find':'blanket','home-blanket':'blanket','home-connect':'lights','home-final-intro':'finale','home-pull':'finale','home-lights':'finale','home-evening':'cosy','home-quiet':'cosy'};
 let lastProgress=null,hostProgress=null;
 function readProgress(){
  try{
    const value=hostProgress||JSON.parse(localStorage.getItem(progressKey)||'null');
    if(value?.version!==1||!progressStops.has(value.stop))return null;
-   return {version:1,stop:value.stop,visitor:typeof value.visitor==='string'?value.visitor.slice(0,32):'',name:typeof value.name==='string'?value.name.slice(0,24):'Milo',rug:value.rug===0?0:-7,blanket:value.blanket==='lap'?'lap':'bed'};
+   return {version:1,stop:resumeStoryStop(value.stop),visitor:typeof value.visitor==='string'?value.visitor.slice(0,32):'',name:typeof value.name==='string'?value.name.slice(0,24):'Milo',rug:value.rug===0?0:-7,blanket:value.blanket==='lap'?'lap':'bed'};
  }catch{return hostProgress;}
 }
 function saveProgress(stage){

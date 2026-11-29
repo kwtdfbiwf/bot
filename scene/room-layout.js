@@ -13,6 +13,8 @@ async function applyRoomClearances(){
  };
  await place('Interior Rust Bed',{x:215,y:0,z:-458});
  await place('Interior Travel Chest',{x:35,y:0,z:0});
+ // Keep the book crate beside the desk, clear of Milo’s seat and approach.
+ await place('Interior Book Crate',{x:-82,y:0,z:-396});
  await place('Interior Standing Mirror',{x:420,y:-3.8,z:-50},{scale:{x:.74,y:.74,z:.74}});
  await place('Interior Folded Blanket',{x:0,y:26,z:318});
  for(let i=0;i<4;i++)await place('Interior Blanket Fold '+i,{x:0,y:8+i*10,z:357});

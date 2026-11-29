@@ -35,17 +35,12 @@ function carryKeepsake(e){
 }
 function giveKeepsake(){
  if(!['collection-find','collection-carry'].includes(chapter)||!lastPose)return;
- enter('collection-reflex');capHeld=true;collectionDrag=null;
+ enter('collection-notice');capHeld=true;collectionDrag=null;
  $('collect-cap').hidden=true;$('collect-hand').hidden=true;$('spark').hidden=true;objective('');
- restoreFoundObject(blueCap,[capEnamel]);update(collectionHatch.id,{visible:true});
- speak('Item collected.');
- after(2.3,()=>{
-   if(chapter!=='collection-reflex')return;
-   enter('collection-notice');speak('It’s blue.',()=>{after(.8,()=>speak('Can I keep it?',()=>answers([
-     ['Of course.',keepKeepsake],['You can choose.',keepKeepsake]
-   ])));});
- });
+ restoreFoundObject(blueCap,[capEnamel]);
+ speak('Can I keep it?',()=>answers([['Of course.',keepKeepsake],['You can choose.',keepKeepsake]]));
 }
+
 function keepKeepsake(){
  if(chapter!=='collection-notice')return;
  enter('collection-box-intro');collectionHappyAt=chapterTime;
@@ -84,7 +79,7 @@ function storeCapInBox(){
  $('collect-cap').hidden=true;$('collect-place').hidden=true;objective('');
  after(2.6,()=>{
    if(chapter!=='collection-store')return;capInBox=true;enter('collection-end');$('collect-cap').setAttribute('aria-label','Look at his first keepsake');
-   speak('One thing.',()=>speak('I’d like to find another.',()=>{collectionSettled=true;$('collect-cap').hidden=false;$('pet').hidden=false;$('choice').hidden=true;after(4,()=>{$('dialogue').hidden=true;offerShelf();});}));
+   speak('I’d like to find another.',()=>{collectionSettled=true;startShelf();});
  });
 }
 $('collect-cap').onclick=e=>{

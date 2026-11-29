@@ -13,6 +13,7 @@ function mobileCameraTarget(){
    else if(chapter==='home-bed-clean')focus=-400;
    else if(chapter==='home-cushion'||chapter==='home-cushion-settle')focus=-350;
    else if(chapter==='home-blanket'||chapter==='home-blanket-settle')focus=-275;
+   else if(chapter==='home-pull'&&homeShortFinale)focus=50;
    else if(chapter==='home-connect'||chapter==='home-pull')focus=-230;
    return {x:Math.max(-240,Math.min(320,focus+200+mobilePan)),y:420,z:Math.max(650,Math.min(1150,1100+homeActor.z*.55))};
  }

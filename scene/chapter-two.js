@@ -95,8 +95,8 @@ function answers(items){
  box.hidden=false;
 }
 function beginNaming(){
- if(chapter!=='end')return;
- enter('name-intro');standAt=chapterTime;reaction='';$('pet').hidden=true;$('five').hidden=true;
+ if(!['grown','end'].includes(chapter))return;
+ const wasSeated=chapter==='end';enter('name-intro');standAt=wasSeated?chapterTime:-100;reaction='';$('pet').hidden=true;$('five').hidden=true;
  speak('You have a name, '+visitor+'.',()=>speak('Do I have one?',()=>speak('Maybe it’s on me somewhere?',()=>speak('Could you check?',()=>{
    enter('name-search');objective('Find his name');
    $('turn-milo').hidden=false;
@@ -137,10 +137,10 @@ function giveName(name){
  if(nameConfirmed)return;nameConfirmed=true;chosenName=name;
  try{localStorage.setItem('milo-chosen-name',chosenName);}catch{}
  enter('name-happy');happyAt=chapterTime;
- speak(chosenName+'.',()=>speak(chosenName==='Milo'?'Milo. I like it.':'Milo on the outside. '+chosenName+' to you.',()=>{
+ speak(chosenName==='Milo'?'Milo. I like it.':chosenName+'. I like it.',()=>{
    enter('named-play');$('pet').hidden=false;$('five').hidden=false;
-   choice('Help with the plant',startWatering);
- }));
+   choice('Look a little further',()=>{enter('garden-end');beginCollection();});
+ });
 }
 
 // Help him care for the plant: find, pick up, guide, water, bloom.

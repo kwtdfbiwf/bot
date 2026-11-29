@@ -141,7 +141,7 @@ async function revealCompleteHome(){
  if(homeFloorLamp)homeFloorLamp.value=1;if(homeFloorGarland)homeFloorGarland.value=1;if(homeFloorRadius)homeFloorRadius.value=2500;if(homeBulbGlow)homeBulbGlow.value=1;if(homeWallLight)homeWallLight.value=1;if(homeLampPool)homeLampPool.value=1;const warmth=searchLights.get(homePacks.lamp.root.id)?.warmth;if(warmth)warmth.value=1;
 }
 async function resetHomeStory(){
- homeEpoch++;homeRugRevealAt=-1;$('chapter-fade').hidden=true;$('chapter-fade').style.opacity='0';homeRugAngle=homeRugTarget=0;resetAnimationPolish();homeMothTween=null;homeBlanketRotation=0;homeBlanketScale={x:1,y:1,z:1};releaseHomeDrag({},true);homeReturn=null;homeSuppressUntil=0;homePlugAt={x:-280,y:185,z:-770};homeFind=null;homeDrag=null;homeMove=null;homeStage=0;homeSitTarget=homeSitting=0;homeActor={x:0,y:0,z:0};homeBoxPlaced=false;homeBlanketPlace='';homeLampOn=false;homeRadiusTarget=0;homeLightProgress=0;homeProgress=0;homeLampProgress=0;homeKeyboardHold=false;homeLitCount=-1;homeCushionFlight=null;homeBlanketTween=null;homeMothGarden=false;homeCushionAt={x:165,y:40,z:80};homeBlanketAt={x:-210,y:17,z:-431};
+ homeEpoch++;homeShortFinale=false;homeSeatSlide=null;document.body.dataset.storyComplete='false';homeRugRevealAt=-1;$('chapter-fade').hidden=true;$('chapter-fade').style.opacity='0';homeRugAngle=homeRugTarget=0;resetAnimationPolish();homeMothTween=null;homeBlanketRotation=0;homeBlanketScale={x:1,y:1,z:1};releaseHomeDrag({},true);homeReturn=null;homeSuppressUntil=0;homePlugAt={x:-280,y:185,z:-770};homeFind=null;homeDrag=null;homeMove=null;homeStage=0;homeSitTarget=homeSitting=0;homeActor={x:0,y:0,z:0};homeBoxPlaced=false;homeBlanketPlace='';homeLampOn=false;homeRadiusTarget=0;homeLightProgress=0;homeProgress=0;homeLampProgress=0;homeKeyboardHold=false;homeLitCount=-1;homeCushionFlight=null;homeBlanketTween=null;homeMothGarden=false;homeCushionAt={x:165,y:40,z:80};homeBlanketAt={x:-210,y:17,z:-431};
  for(const id of ['home-find','home-interact','home-place','home-choices','home-blanket'])$(id).hidden=true;
  document.body.dataset.homeDragging='false';await homeBoot;
  for(const o of homeObjects)update(o.id,{visible:false});
@@ -159,7 +159,7 @@ async function resetHomeStory(){
  homeWrite('Home Rolled Rug',{visible:false,position:{x:0,y:32,z:75},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}});
  const rugOpacity=searchLights.get(homePacks.roll.root.id)?.opacity;if(rugOpacity)rugOpacity.value=1;
  homeWrite('Interior Slippers',{position:{x:0,y:0,z:0}});
- homeWrite('Home Garland Pull',{scale:{x:1,y:1,z:1}});
+ homeWrite('Home Garland Pull',{position:{x:-230,y:250,z:-770},scale:{x:1,y:1,z:1}});homeWrite('Home Pull Handle',{scale:{y:1}});
 }
 function homeStep(stage){
  finishHomeReturn();
@@ -189,7 +189,7 @@ async function boxOnShelf(){
  homeDrag=null;homeBoxPlaced=true;homeStep('home-box-settle');homeSound('click');objective('');
  const from={...boxAt},started=chapterTime;
  homeBoxPlaced={from,started};
- homeAfter(1.2,()=>{homeBoxPlaced=true;homeSay(['There.','I like knowing where it is.'],()=>{
+ homeAfter(1.2,()=>{homeBoxPlaced=true;homeSay('There.',()=>{
    homeStep('home-thread');homeSay(['Oh. Something is caught on my foot.'],()=>findHomeThing('thread',{x:30,y:4,z:70},'home-rug-find',null,'Look at the loose string'));
  });});
 }
@@ -211,8 +211,7 @@ function rollFound(){
 function settleRug(angle){
  homeRugTarget=angle;homeStep('home-rug-settle');objective('');
  homeAfter(1,()=>homeSay('That’s nicer.',()=>{
-   homeStep('home-cable-intro');homeMothFlight=chapterTime;
-   homeSay(['what is this line?'],()=>findHomeThing('cable',{x:65,y:4,z:55},'home-cable-find',null,'Follow the cable'));
+   beginShortHomeFinale();
  }));
 }
 function cableFound(){findHomeThing('lamp',{x:-77,y:285,z:-560},'home-lamp-find',null,'Follow the cable');}
@@ -294,6 +293,7 @@ function endsJoined(){
  homeStep('home-pull');homePack('plug',false);homePack('cord',true);homeSound('click');homeTask('Pull the cord',{x:-230,y:130,z:-770});
 }
 function homeLightsOn(){
+ if(homeShortFinale){lightShortHome();return;}
  homeStep('home-lights');objective('');homeProgress=0;homeLightProgress=0;homeLitCount=-1;homeSound('click');homePack('cord',false);homePack('connector',false);
  homePack('garland',true).then(()=>{for(let i=0;i<48;i++)homeWrite('Interior Golden Bulb '+i,{visible:false});});
  for(const o of homeObjects.filter(o=>/^Interior (Back Wall Plank |Sloped Ceiling |Roof Rafter |Ridge|Base Rail)/.test(o.name)))update(o.id,{visible:true});
@@ -412,6 +412,7 @@ function homePose(p){
  else if(chapter==='home-box'||chapter==='home-box-settle'){const carry=chapter==='home-box'?1:1-ease(t/1.2);p.leftZ=-45*carry;p.headY=-18*carry;p.headX=12*carry;}
  else if(chapter==='home-lamp-hold'){p.rightX=-80;p.rightZ=25+Math.sin(chapterTime*4)*3;p.headX=12;p.bodyX=8;}
  else if(chapter==='home-cover'){p.leftX=-65;p.rightX=-20;p.bodyY=-8;p.headX=18;}
+ else if(chapter==='home-pull'&&homeShortFinale){p.rightX=-10;p.rightZ=125;p.elbowZ=15;p.headY=18;p.headX=-8;}
  else if(chapter==='home-connect'||chapter==='home-pull'){p.rightX=-55;p.rightZ=18;p.elbowZ=35;p.headX=16;}
  else if(chapter==='home-moth-up'||chapter==='home-connector-find'||chapter==='home-lights'){p.headX=-24;p.headY=homeSitting?-50:0;}
  if(homeFind&&gazeActive){const face=bodyScreen(0,317+p.bodyY,75);p.headY=bounded((pointerX-face.x)/innerWidth*45,-25,25);p.headX=bounded((pointerY-face.y)/innerHeight*40,-24,24);}
@@ -421,6 +422,11 @@ function homePose(p){
 }
 function homeTick(dt){
  if(!homeReady||!homeStates())return;homePoseDt=dt;
+ if(homeSeatSlide){
+   const s=homeSeatSlide,g=ease((chapterTime-s.started)/1.6);
+   homeActor={x:s.from.x+(homeSeat.x-s.from.x)*g,y:0,z:s.from.z+(homeSeat.z-s.from.z)*g};
+   if(g===1)homeSeatSlide=null;
+ }
  if(homeMove){
    const move=homeMove;move.elapsed+=dt;const a=move.points[move.segment],b=move.points[move.segment+1],g=ease(move.elapsed/move.duration);
    homeActor={x:a.x+(b.x-a.x)*g,y:0,z:a.z+(b.z-a.z)*g};updateHomeGait(move,a,b,g);homeAim(Math.atan2(b.x-a.x,b.z-a.z)*180/Math.PI);
@@ -493,7 +499,7 @@ function homeTick(dt){
    update(mothLeft.id,{rotation:{y:-25-flap}});update(mothRight.id,{rotation:{y:25+flap}});
  }
  if(chapter==='home-connect'&&lastPose){const h=projectedHand(lastPose,'right');homeWrite('Home Connector',{position:{x:h.x,y:h.y+8,z:h.z}});}
- if(chapter==='home-pull')homeWrite('Home Garland Pull',{scale:{y:1+.25*homeProgress}});
+ if(chapter==='home-pull')homeWrite('Home Garland Pull',{scale:{y:homeShortFinale?finalCordScaleY*(1+.12*homeProgress):1+.25*homeProgress}});
  if(chapter==='home-lights'){
    homeLightProgress=clamp((chapterTime-chapterAt)/3);
    const count=Math.floor(homeLightProgress*24);if(count!==homeLitCount){homeLitCount=count;for(let i=0;i<48;i+=2)homeWrite('Interior Golden Bulb '+i,{visible:i/2<count});}
@@ -519,7 +525,7 @@ function homeTick(dt){
 // Author checkpoints reconstruct only earned objects, using the same transitions.
 async function previewHomeChapter(stop){
  await activateHome();homeActor={x:0,y:0,z:0};homeBoxPlaced=true;boxAt={...homeShelfBox};capAt={x:boxAt.x,y:boxAt.y+7,z:boxAt.z};
- const levels={rug:0,lamp:1,seat:2,blanket:3,lights:4,cosy:5};await showHomeStage(levels[stop]);
+ const levels={rug:0,finale:1,lamp:1,seat:2,blanket:3,lights:4,cosy:5};await showHomeStage(levels[stop]);
  if(stop==='rug')await findHomeThing('thread',{x:30,y:4,z:70},'home-rug-find',null,'Look at the loose string');
  if(stop==='lamp'){await homePack('lamp',true);lampFound();}
  if(stop==='seat'){await homePack('bed',true);bedFound();}
@@ -530,7 +536,9 @@ async function previewHomeChapter(stop){
    await restoreHomeBlanket('bed');
    homeActor={x:-180,y:0,z:-700};homeAim(180);homeStep('home-connect');await homePack('connector',true);await homePack('plug',true);homeTask('Join the ends',{x:-280,y:185,z:-770});
  }
+ if(stop==='finale'){await beginShortHomeFinale(true);}
  if(stop==='cosy'){
+   homeShortFinale=true;homeRadiusTarget=2500;document.body.dataset.storyComplete='true';await revealCompleteHome();await homeWrite('Home Story Props',{visible:true});await restoreShortGarden();
    homeActor={...homeSeat};homeSitting=homeSitTarget=1;homeAim(90);homeStep('home-quiet');objective('');$('dialogue').hidden=true;$('shelf-book').hidden=false;
    await restoreHomeBlanket('bed');mothAt={x:-220,y:682,z:-581};update(moth.id,{position:mothAt});
  }

@@ -4,10 +4,13 @@ A small interactive robot story that starts in an endless dark space and gradual
 
 Live website: https://kwtdfbiwf.github.io/bot/
 
-The opening leads into cursor play, finding a seed, planting it beside Milo,
-growing a plant with your light, and a quiet seated ending. Continue by finding the name stamped on Milo’s
-back, choosing his name, helping him water the plant, and meeting a moth drawn to its new flower. After the moth settles, find a blue bottle cap and help Milo keep it in his first box. The next find is a small wooden shelf with one green book already on it: scrub away a pale dust coating where it stands in the room. A cloth cursor and small dust puffs respond to each stroke, exposing the warm wood beneath. The shelf stays in its permanent position through discovery, cleaning and the ending. Hidden finds are revealed by the cursor light. Give the can to Milo’s right hand, then drag that hand toward the plant. His body turns with the guided reach; he pours only over the soil. Cursor gaze is active during object searches, with eye contact during dialogue. His arms can
-be lifted by dragging. After the shelf, place the keepsake box, reveal a rug through a brief fade after finding the loose string, repair a lamp, uncover and clean a daybed, arrange a blanket, and connect the string lights. Each discovery reveals another part of the home in its permanent position. Milo walks, reaches, sits and stands throughout the sequence. Pointer, touch, and keyboard interactions are supported. Dialogue waits for Continue; pressing it while typing completes the line. Dialogue supplies the hints, with no Repeat button or objective text. Timed quiet beats wait for unread lines.
+The required route targets about five minutes: wake Milo and find the light, grow the plant, discover his name, find the cap and its box, then discover and clean the wooden shelf. Shelve the keepsake box, find the loose thread to reveal the rug, and pull one final cord. The lights come on in order and reveal the fully furnished home. Milo sits down for a closing moment with the visitor.
+
+The required story skips the earlier seated interlude, watering/moth chapter, lamp repair, seat cleaning, cushion placement, blanket arrangement and cable connection. Those extra scenes remain under a collapsed author-preview section. After the ending, players can stay, move Milo’s arms, visit the plant with the moth, inspect the book and keepsake, and move the blanket between the bed and his knees. No extra interaction is required to complete the experience.
+
+Objects remain hidden outside the cursor light until discovered. Give the keepsake to Milo and take it back to place it in the box. Wiping exposes wood only under each stroke. The shelf remains in its permanent position. Dialogue uses Continue, without Repeat or objective text; its gestures finish before progression. Existing saved checkpoints migrate past the removed required chapters and keep the visitor and chosen robot name.
+
+The paced mock walkthrough takes about 270 seconds with 2 seconds to read each fully typed line, discovery pauses of 4–10 seconds, and explicit pointer interactions. This is a pacing check, not a measured first-time usability test. There is no countdown or forced ending; players can explore at their own pace.
 
 ## Source
 
@@ -15,7 +18,7 @@ On a phone, open https://kwtdfbiwf.github.io/bot/?preview=1 and tap the small ch
 
 For checking updates on a keyboard, click inside the game and press **Shift + P** to open
 the hidden chapter preview menu. Choose any checkpoint, including finding,
-cleaning, or inspecting the shelf, plus rug, lamp, daybed, blanket, string-light and cosy-evening checkpoints. Choose **Inside the home** to inspect the full furnished interior. The camera stays inside the room and fills the screen; it never pulls out to show a tiny house. This assembled view is only in the preview menu so story searches still reveal only the active find. **Escape** closes the menu; **Restart story**
+cleaning, or inspecting the shelf, the rug, the final string-light pull and the cosy ending. The older repair and gardening scenes are under **Extra scenes — outside the main story**. Choose **Inside the home** to inspect the full furnished interior. The camera stays inside the room and fills the screen; it never pulls out to show a tiny house. This assembled view is only in the preview menu so story searches still reveal only the active find. **Escape** closes the menu; **Restart story**
 returns to the black opening. Jumps reset scene state without reloading the
 Spline frame. Refreshing the site offers your saved story checkpoint.
 
@@ -28,7 +31,8 @@ Spline frame. Refreshing the site offers your saved story checkpoint.
 - `scene/room-models.js`: previous blockout, retained hidden under `Home Room`.
 - `scene/interior/`: the detailed furnished attic. Prefix each numbered authoring batch with `helpers.js`, then run 01–11 in order in Spline. Includes real wood planks and rafters, triangular glazing and trim, two beds with upholstery and stitching, writing desk and drawers, books, ceramic lamp, draped bulb cables, framed lantern, arched brass-bound chest, standing mirror with an authored warm reflection for the fixed camera, woven fringed rug, slippers, magnifier, satchel, boots and earthenware. One `Interior Home` root controls assembled-room visibility.
 - `scene/room-layout.js`: permanent furniture anchors, room visibility and the fixed interior camera at (200, 420, 1100). Uses the same projection as the cursor beam and hand targets. Active searches illuminate only the current object, without revealing the hidden room structure.
-- `scene/home-chapter.js` and `.css`: the playable shelf-to-home sequence, including the loose-string rug reveal, lamp repair, uncovering and cleaning the daybed, replacing the cushion, blanket choices, connecting and pulling the string lights, and the quiet home. Earned geometry is revealed in place; unknown furniture stays hidden. Milo walks between tasks and uses separate knee and hip poses to sit.
+- `scene/home-chapter.js` and `.css`: shelf placement, loose-string rug reveal, home interaction/pose controls and optional author-preview scenes.
+- `scene/short-home-finale.js`: the final reachable pull cord, staged practical lights, complete furnished-room reveal, closing dialogue, and optional quiet ending. Epoch guards keep preview resets from completing an old finale. Milo walks around the shelf, turns beside the daybed, then eases onto the cushion with separate hip and knee poses. The book crate is kept beside the desk, clear of the approach and his seated feet.
 - `scene/home-models.js`: one-time story props, prefixed with `scene/interior/helpers.js`: rolled rug, thread, cable, cover, folded blanket, connector, plug, pull cord, seat dust and contact shadow.
 - `scene/story-gestures.js`: dialogue-timed scratching, clapping, nodding, looking both ways, reaching, pointing, dancing, arm waving and a caught-foot reaction. Gestures finish before Continue changes the line and pause with the story clock.
 - `scene/white-eyes.js`: native white eye materials, reinforced by the runtime so cached models match.
@@ -102,6 +106,12 @@ node tests/chapter.test.cjs polish-animation
 node tests/chapter.test.cjs polish-previews
 node tests/chapter.test.cjs audit-regressions
 node tests/chapter.test.cjs story-revision
+node tests/chapter.test.cjs short-story
+node tests/chapter.test.cjs short-story-nickname
+node tests/chapter.test.cjs short-story-mobile:390x844
+node tests/chapter.test.cjs short-story-mobile:320x568
+node tests/chapter.test.cjs preview:finale
+node tests/chapter.test.cjs resume:water
 node tests/sound.test.cjs
 node tests/loading.test.cjs
 ```

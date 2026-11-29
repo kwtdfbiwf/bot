@@ -91,6 +91,10 @@ body[data-room-preview=true] #pet,body[data-room-preview=true] .arm-handle,body[
 
 @media(max-width:700px),(max-height:650px){#preview-menu{display:block;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));overscroll-behavior:contain}#preview-menu>div{width:min(100%,416px);margin:0 auto}#preview-stops{grid-template-columns:repeat(2,minmax(0,1fr))}#preview-menu button{min-height:48px;font-size:11px;padding:10px}#preview-actions{flex-wrap:wrap}}
 
+#preview-stops details{grid-column:1/-1;margin-top:8px;font:11px/1.6 var(--font);color:#a4a5a7}
+#preview-stops summary{cursor:pointer;padding:10px 0}
+#preview-stops details button{display:block;width:100%;margin-top:8px}
+
 
 .home-hit{position:fixed;z-index:8;transform:translate(-50%,-50%);background:transparent;border:0;padding:0;min-width:48px;min-height:48px;touch-action:none;cursor:grab}
 .home-hit:active{cursor:grabbing}.home-hit:focus-visible{outline:1px solid #c3aa7580;outline-offset:4px;border-radius:6px}
@@ -152,19 +156,22 @@ body:has(#speech-controls:not([hidden])) #choice,body:has(#speech-controls:not([
 <button id="preview-play" type="button">Lights on / play</button>
 <button id="preview-seed" type="button">Find the seed</button>
 <button id="preview-name" type="button">Find Milo’s name</button>
-<button id="preview-water" type="button">Find the watering can</button>
-<button id="preview-moth" type="button">Meet the moth</button>
 <button id="preview-cap" type="button">Find the bottle cap</button>
 <button id="preview-shelf" type="button">Find the shelf</button>
 <button id="preview-dust" type="button">Wipe the shelf</button>
 <button id="preview-home" type="button">Shelf cleaned / home</button>
 <button id="preview-rug" type="button">Find the loose string</button>
+<button id="preview-finale" type="button">Pull the string lights / finish the home</button>
+<button id="preview-cosy" type="button">A cosy evening</button>
+<button id="preview-room" type="button">Inside the home</button>
+<details><summary>Extra scenes — outside the main story</summary>
+<button id="preview-water" type="button">Find the watering can</button>
+<button id="preview-moth" type="button">Meet the moth</button>
 <button id="preview-lamp" type="button">Repair the lamp</button>
 <button id="preview-seat" type="button">Uncover the daybed</button>
 <button id="preview-blanket" type="button">Find the blanket</button>
-<button id="preview-lights" type="button">Connect the string lights</button>
-<button id="preview-cosy" type="button">A cosy evening</button>
-<button id="preview-room" type="button">Inside the home</button>
+<button id="preview-lights" type="button">Connect the cable</button>
+</details>
 </div><div id="preview-actions"><button id="preview-restart" type="button">Restart story</button><button id="preview-close" type="button">Close</button></div><p id="preview-status" role="status"></p></div></section>
 <div id="placement-hand" hidden><svg viewBox="0 0 36 40" aria-hidden="true"><path d="M12 22V8a3 3 0 0 1 6 0v10-12a3 3 0 0 1 6 0v12-8a3 3 0 0 1 6 0v13c0 8-4 13-11 13-4 0-7-2-10-5l-5-6a3 3 0 0 1 4-4l4 3"/></svg></div>
 <div id="speech-controls" hidden><button id="speech-next" type="button">Continue</button></div>
@@ -237,6 +244,7 @@ function mobileCameraTarget(){
    else if(chapter==='home-bed-clean')focus=-400;
    else if(chapter==='home-cushion'||chapter==='home-cushion-settle')focus=-350;
    else if(chapter==='home-blanket'||chapter==='home-blanket-settle')focus=-275;
+   else if(chapter==='home-pull'&&homeShortFinale)focus=50;
    else if(chapter==='home-connect'||chapter==='home-pull')focus=-230;
    return {x:Math.max(-240,Math.min(320,focus+200+mobilePan)),y:420,z:Math.max(650,Math.min(1150,1100+homeActor.z*.55))};
  }
@@ -636,7 +644,7 @@ async function preparePlant(){
 const plantBoot=preparePlant();
 function startChapter(){
  enter('intro');
- afterSpeech(14,()=>speak('Oh. You’re still here.',()=>speak('Is that little light yours?',()=>{
+ afterSpeech(reduced?2:12.5,()=>speak('Oh. You’re still here.',()=>speak('Is that little light yours?',()=>{
    enter('play');$('spark').hidden=false;$('pet').hidden=false;$('five').hidden=false;
 
    choice('Look around together',lookAround);
@@ -692,9 +700,7 @@ $('soil').onclick=()=>{
 };
 function finishGrowing(){
  enter('grown');objective('');$('growth').hidden=true;$('soil').classList.add('grown');$('soil').disabled=true;$('soil').hidden=true;lightPinned=false;
- after(1.5,()=>speak('It’s… alive.',()=>speak('We did that. Together.',()=>{
-   choice('Sit with Milo',restTogether);
- })));
+ after(1,()=>speak('It’s… alive.',()=>speak('We did that. Together.',beginNaming)));
 }
 function restTogether(){
  if(chapter!=='grown')return;enter('resting');seatedAt=chapterTime;$('spark').hidden=true;$('soil').hidden=true;
@@ -875,8 +881,8 @@ function answers(items){
  box.hidden=false;
 }
 function beginNaming(){
- if(chapter!=='end')return;
- enter('name-intro');standAt=chapterTime;reaction='';$('pet').hidden=true;$('five').hidden=true;
+ if(!['grown','end'].includes(chapter))return;
+ const wasSeated=chapter==='end';enter('name-intro');standAt=wasSeated?chapterTime:-100;reaction='';$('pet').hidden=true;$('five').hidden=true;
  speak('You have a name, '+visitor+'.',()=>speak('Do I have one?',()=>speak('Maybe it’s on me somewhere?',()=>speak('Could you check?',()=>{
    enter('name-search');objective('Find his name');
    $('turn-milo').hidden=false;
@@ -917,10 +923,10 @@ function giveName(name){
  if(nameConfirmed)return;nameConfirmed=true;chosenName=name;
  try{localStorage.setItem('milo-chosen-name',chosenName);}catch{}
  enter('name-happy');happyAt=chapterTime;
- speak(chosenName+'.',()=>speak(chosenName==='Milo'?'Milo. I like it.':'Milo on the outside. '+chosenName+' to you.',()=>{
+ speak(chosenName==='Milo'?'Milo. I like it.':chosenName+'. I like it.',()=>{
    enter('named-play');$('pet').hidden=false;$('five').hidden=false;
-   choice('Help with the plant',startWatering);
- }));
+   choice('Look a little further',()=>{enter('garden-end');beginCollection();});
+ });
 }
 
 // Help him care for the plant: find, pick up, guide, water, bloom.
@@ -1237,17 +1243,12 @@ function carryKeepsake(e){
 }
 function giveKeepsake(){
  if(!['collection-find','collection-carry'].includes(chapter)||!lastPose)return;
- enter('collection-reflex');capHeld=true;collectionDrag=null;
+ enter('collection-notice');capHeld=true;collectionDrag=null;
  $('collect-cap').hidden=true;$('collect-hand').hidden=true;$('spark').hidden=true;objective('');
- restoreFoundObject(blueCap,[capEnamel]);update(collectionHatch.id,{visible:true});
- speak('Item collected.');
- after(2.3,()=>{
-   if(chapter!=='collection-reflex')return;
-   enter('collection-notice');speak('It’s blue.',()=>{after(.8,()=>speak('Can I keep it?',()=>answers([
-     ['Of course.',keepKeepsake],['You can choose.',keepKeepsake]
-   ])));});
- });
+ restoreFoundObject(blueCap,[capEnamel]);
+ speak('Can I keep it?',()=>answers([['Of course.',keepKeepsake],['You can choose.',keepKeepsake]]));
 }
+
 function keepKeepsake(){
  if(chapter!=='collection-notice')return;
  enter('collection-box-intro');collectionHappyAt=chapterTime;
@@ -1286,7 +1287,7 @@ function storeCapInBox(){
  $('collect-cap').hidden=true;$('collect-place').hidden=true;objective('');
  after(2.6,()=>{
    if(chapter!=='collection-store')return;capInBox=true;enter('collection-end');$('collect-cap').setAttribute('aria-label','Look at his first keepsake');
-   speak('One thing.',()=>speak('I’d like to find another.',()=>{collectionSettled=true;$('collect-cap').hidden=false;$('pet').hidden=false;$('choice').hidden=true;after(4,()=>{$('dialogue').hidden=true;offerShelf();});}));
+   speak('I’d like to find another.',()=>{collectionSettled=true;startShelf();});
  });
 }
 $('collect-cap').onclick=e=>{
@@ -1394,6 +1395,8 @@ async function applyRoomClearances(){
  };
  await place('Interior Rust Bed',{x:215,y:0,z:-458});
  await place('Interior Travel Chest',{x:35,y:0,z:0});
+ // Keep the book crate beside the desk, clear of Milo’s seat and approach.
+ await place('Interior Book Crate',{x:-82,y:0,z:-396});
  await place('Interior Standing Mirror',{x:420,y:-3.8,z:-50},{scale:{x:.74,y:.74,z:.74}});
  await place('Interior Folded Blanket',{x:0,y:26,z:318});
  for(let i=0;i<4;i++)await place('Interior Blanket Fold '+i,{x:0,y:8+i*10,z:357});
@@ -1585,7 +1588,7 @@ function finishShelfCleaning(){
  shelfWipe=null;document.body.dataset.shelfWiping='false';clearShelfFeedback();
  for(const d of shelfDust){d.clean=1;update(d.object.id,{visible:false});}
  update(shelfDustRoot.id,{visible:false});enter('shelf-ready');objective('');$('shelf-clean').hidden=true;
- afterSpeech(0,()=>{if(chapter==='shelf-ready')speak('There’s a book already.',()=>speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();}));});
+ afterSpeech(0,()=>{if(chapter==='shelf-ready')speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();});});
 }
 $('shelf-clean').onpointerdown=e=>{
  if(e.button>0||e.isPrimary===false||shelfWipe||chapter!=='shelf-cleaning')return;
@@ -1621,9 +1624,9 @@ window.addEventListener('blur',()=>releaseShelf({}));
 function placeShelf(){
  if(chapter!=='shelf-ready')return;
  enter('shelf-home');$('shelf-book').hidden=false;$('collect-cap').hidden=false;$('choice').hidden=true;
- speak('Our little corner.');homeAfter(4,()=>{if(chapter==='shelf-home')beginHomeStory();});
+ speak('Our little corner.',()=>{if(chapter==='shelf-home')beginHomeStory();});
 }
-$('shelf-book').onclick=()=>{if(chapter==='shelf-home'||chapter==='home-quiet')speakReaction('Maybe we can read it together.');};
+$('shelf-book').onclick=()=>{if((chapter==='shelf-home'||chapter==='home-quiet')&&!speechPending)speakReaction('Maybe we can read it together.');};
 function shelfPose(p){
  if(!shelfStates())return p;
  p.headX=8;p.headY=-12;
@@ -1679,7 +1682,7 @@ function layoutOpeningCord(){
  const a=screenPoint(openingCordTop.x,openingCordTop.y,openingCordTop.z),b=screenPoint(openingCordEnd.x,openingCordEnd.y,openingCordEnd.z),length=Math.hypot(b.x-a.x,b.y-a.y);
  const elapsed=chapterTime-lampSwayAt,sway=!reduced&&elapsed>=0&&elapsed<3?Math.sin(elapsed*8)*5*Math.exp(-elapsed*1.6):0;
  const el=$('hanging-light');el.style.left=(a.x-24)+'px';el.style.top=a.y+'px';el.style.height=(length+28)+'px';el.style.transform='rotate('+(-Math.atan2(b.x-a.x,b.y-a.y)*180/Math.PI+sway)+'deg)';el.style.setProperty('--cord-length',length+'px');
- el.hidden=phase!=='search';if(openingCord)update(openingCord.id,{visible:phase==='lit'});
+ el.hidden=phase!=='search';if(openingCord)update(openingCord.id,{visible:phase==='lit'&&!homeShortFinale});
 }
 function placementCursor(){return {x:pointerX,y:pointerY};}
 function showPlacementCursor(cursor,point,g){
@@ -1924,7 +1927,7 @@ async function revealCompleteHome(){
  if(homeFloorLamp)homeFloorLamp.value=1;if(homeFloorGarland)homeFloorGarland.value=1;if(homeFloorRadius)homeFloorRadius.value=2500;if(homeBulbGlow)homeBulbGlow.value=1;if(homeWallLight)homeWallLight.value=1;if(homeLampPool)homeLampPool.value=1;const warmth=searchLights.get(homePacks.lamp.root.id)?.warmth;if(warmth)warmth.value=1;
 }
 async function resetHomeStory(){
- homeEpoch++;homeRugRevealAt=-1;$('chapter-fade').hidden=true;$('chapter-fade').style.opacity='0';homeRugAngle=homeRugTarget=0;resetAnimationPolish();homeMothTween=null;homeBlanketRotation=0;homeBlanketScale={x:1,y:1,z:1};releaseHomeDrag({},true);homeReturn=null;homeSuppressUntil=0;homePlugAt={x:-280,y:185,z:-770};homeFind=null;homeDrag=null;homeMove=null;homeStage=0;homeSitTarget=homeSitting=0;homeActor={x:0,y:0,z:0};homeBoxPlaced=false;homeBlanketPlace='';homeLampOn=false;homeRadiusTarget=0;homeLightProgress=0;homeProgress=0;homeLampProgress=0;homeKeyboardHold=false;homeLitCount=-1;homeCushionFlight=null;homeBlanketTween=null;homeMothGarden=false;homeCushionAt={x:165,y:40,z:80};homeBlanketAt={x:-210,y:17,z:-431};
+ homeEpoch++;homeShortFinale=false;homeSeatSlide=null;document.body.dataset.storyComplete='false';homeRugRevealAt=-1;$('chapter-fade').hidden=true;$('chapter-fade').style.opacity='0';homeRugAngle=homeRugTarget=0;resetAnimationPolish();homeMothTween=null;homeBlanketRotation=0;homeBlanketScale={x:1,y:1,z:1};releaseHomeDrag({},true);homeReturn=null;homeSuppressUntil=0;homePlugAt={x:-280,y:185,z:-770};homeFind=null;homeDrag=null;homeMove=null;homeStage=0;homeSitTarget=homeSitting=0;homeActor={x:0,y:0,z:0};homeBoxPlaced=false;homeBlanketPlace='';homeLampOn=false;homeRadiusTarget=0;homeLightProgress=0;homeProgress=0;homeLampProgress=0;homeKeyboardHold=false;homeLitCount=-1;homeCushionFlight=null;homeBlanketTween=null;homeMothGarden=false;homeCushionAt={x:165,y:40,z:80};homeBlanketAt={x:-210,y:17,z:-431};
  for(const id of ['home-find','home-interact','home-place','home-choices','home-blanket'])$(id).hidden=true;
  document.body.dataset.homeDragging='false';await homeBoot;
  for(const o of homeObjects)update(o.id,{visible:false});
@@ -1942,7 +1945,7 @@ async function resetHomeStory(){
  homeWrite('Home Rolled Rug',{visible:false,position:{x:0,y:32,z:75},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}});
  const rugOpacity=searchLights.get(homePacks.roll.root.id)?.opacity;if(rugOpacity)rugOpacity.value=1;
  homeWrite('Interior Slippers',{position:{x:0,y:0,z:0}});
- homeWrite('Home Garland Pull',{scale:{x:1,y:1,z:1}});
+ homeWrite('Home Garland Pull',{position:{x:-230,y:250,z:-770},scale:{x:1,y:1,z:1}});homeWrite('Home Pull Handle',{scale:{y:1}});
 }
 function homeStep(stage){
  finishHomeReturn();
@@ -1972,7 +1975,7 @@ async function boxOnShelf(){
  homeDrag=null;homeBoxPlaced=true;homeStep('home-box-settle');homeSound('click');objective('');
  const from={...boxAt},started=chapterTime;
  homeBoxPlaced={from,started};
- homeAfter(1.2,()=>{homeBoxPlaced=true;homeSay(['There.','I like knowing where it is.'],()=>{
+ homeAfter(1.2,()=>{homeBoxPlaced=true;homeSay('There.',()=>{
    homeStep('home-thread');homeSay(['Oh. Something is caught on my foot.'],()=>findHomeThing('thread',{x:30,y:4,z:70},'home-rug-find',null,'Look at the loose string'));
  });});
 }
@@ -1994,8 +1997,7 @@ function rollFound(){
 function settleRug(angle){
  homeRugTarget=angle;homeStep('home-rug-settle');objective('');
  homeAfter(1,()=>homeSay('That’s nicer.',()=>{
-   homeStep('home-cable-intro');homeMothFlight=chapterTime;
-   homeSay(['what is this line?'],()=>findHomeThing('cable',{x:65,y:4,z:55},'home-cable-find',null,'Follow the cable'));
+   beginShortHomeFinale();
  }));
 }
 function cableFound(){findHomeThing('lamp',{x:-77,y:285,z:-560},'home-lamp-find',null,'Follow the cable');}
@@ -2077,6 +2079,7 @@ function endsJoined(){
  homeStep('home-pull');homePack('plug',false);homePack('cord',true);homeSound('click');homeTask('Pull the cord',{x:-230,y:130,z:-770});
 }
 function homeLightsOn(){
+ if(homeShortFinale){lightShortHome();return;}
  homeStep('home-lights');objective('');homeProgress=0;homeLightProgress=0;homeLitCount=-1;homeSound('click');homePack('cord',false);homePack('connector',false);
  homePack('garland',true).then(()=>{for(let i=0;i<48;i++)homeWrite('Interior Golden Bulb '+i,{visible:false});});
  for(const o of homeObjects.filter(o=>/^Interior (Back Wall Plank |Sloped Ceiling |Roof Rafter |Ridge|Base Rail)/.test(o.name)))update(o.id,{visible:true});
@@ -2195,6 +2198,7 @@ function homePose(p){
  else if(chapter==='home-box'||chapter==='home-box-settle'){const carry=chapter==='home-box'?1:1-ease(t/1.2);p.leftZ=-45*carry;p.headY=-18*carry;p.headX=12*carry;}
  else if(chapter==='home-lamp-hold'){p.rightX=-80;p.rightZ=25+Math.sin(chapterTime*4)*3;p.headX=12;p.bodyX=8;}
  else if(chapter==='home-cover'){p.leftX=-65;p.rightX=-20;p.bodyY=-8;p.headX=18;}
+ else if(chapter==='home-pull'&&homeShortFinale){p.rightX=-10;p.rightZ=125;p.elbowZ=15;p.headY=18;p.headX=-8;}
  else if(chapter==='home-connect'||chapter==='home-pull'){p.rightX=-55;p.rightZ=18;p.elbowZ=35;p.headX=16;}
  else if(chapter==='home-moth-up'||chapter==='home-connector-find'||chapter==='home-lights'){p.headX=-24;p.headY=homeSitting?-50:0;}
  if(homeFind&&gazeActive){const face=bodyScreen(0,317+p.bodyY,75);p.headY=bounded((pointerX-face.x)/innerWidth*45,-25,25);p.headX=bounded((pointerY-face.y)/innerHeight*40,-24,24);}
@@ -2204,6 +2208,11 @@ function homePose(p){
 }
 function homeTick(dt){
  if(!homeReady||!homeStates())return;homePoseDt=dt;
+ if(homeSeatSlide){
+   const s=homeSeatSlide,g=ease((chapterTime-s.started)/1.6);
+   homeActor={x:s.from.x+(homeSeat.x-s.from.x)*g,y:0,z:s.from.z+(homeSeat.z-s.from.z)*g};
+   if(g===1)homeSeatSlide=null;
+ }
  if(homeMove){
    const move=homeMove;move.elapsed+=dt;const a=move.points[move.segment],b=move.points[move.segment+1],g=ease(move.elapsed/move.duration);
    homeActor={x:a.x+(b.x-a.x)*g,y:0,z:a.z+(b.z-a.z)*g};updateHomeGait(move,a,b,g);homeAim(Math.atan2(b.x-a.x,b.z-a.z)*180/Math.PI);
@@ -2276,7 +2285,7 @@ function homeTick(dt){
    update(mothLeft.id,{rotation:{y:-25-flap}});update(mothRight.id,{rotation:{y:25+flap}});
  }
  if(chapter==='home-connect'&&lastPose){const h=projectedHand(lastPose,'right');homeWrite('Home Connector',{position:{x:h.x,y:h.y+8,z:h.z}});}
- if(chapter==='home-pull')homeWrite('Home Garland Pull',{scale:{y:1+.25*homeProgress}});
+ if(chapter==='home-pull')homeWrite('Home Garland Pull',{scale:{y:homeShortFinale?finalCordScaleY*(1+.12*homeProgress):1+.25*homeProgress}});
  if(chapter==='home-lights'){
    homeLightProgress=clamp((chapterTime-chapterAt)/3);
    const count=Math.floor(homeLightProgress*24);if(count!==homeLitCount){homeLitCount=count;for(let i=0;i<48;i+=2)homeWrite('Interior Golden Bulb '+i,{visible:i/2<count});}
@@ -2302,7 +2311,7 @@ function homeTick(dt){
 // Author checkpoints reconstruct only earned objects, using the same transitions.
 async function previewHomeChapter(stop){
  await activateHome();homeActor={x:0,y:0,z:0};homeBoxPlaced=true;boxAt={...homeShelfBox};capAt={x:boxAt.x,y:boxAt.y+7,z:boxAt.z};
- const levels={rug:0,lamp:1,seat:2,blanket:3,lights:4,cosy:5};await showHomeStage(levels[stop]);
+ const levels={rug:0,finale:1,lamp:1,seat:2,blanket:3,lights:4,cosy:5};await showHomeStage(levels[stop]);
  if(stop==='rug')await findHomeThing('thread',{x:30,y:4,z:70},'home-rug-find',null,'Look at the loose string');
  if(stop==='lamp'){await homePack('lamp',true);lampFound();}
  if(stop==='seat'){await homePack('bed',true);bedFound();}
@@ -2313,7 +2322,9 @@ async function previewHomeChapter(stop){
    await restoreHomeBlanket('bed');
    homeActor={x:-180,y:0,z:-700};homeAim(180);homeStep('home-connect');await homePack('connector',true);await homePack('plug',true);homeTask('Join the ends',{x:-280,y:185,z:-770});
  }
+ if(stop==='finale'){await beginShortHomeFinale(true);}
  if(stop==='cosy'){
+   homeShortFinale=true;homeRadiusTarget=2500;document.body.dataset.storyComplete='true';await revealCompleteHome();await homeWrite('Home Story Props',{visible:true});await restoreShortGarden();
    homeActor={...homeSeat};homeSitting=homeSitTarget=1;homeAim(90);homeStep('home-quiet');objective('');$('dialogue').hidden=true;$('shelf-book').hidden=false;
    await restoreHomeBlanket('bed');mothAt={x:-220,y:682,z:-581};update(moth.id,{position:mothAt});
  }
@@ -2334,6 +2345,55 @@ function moveHomeBlanket(where,duration=2,carrySlippers=false,done,cursor=null){
 function flyHomeMoth(to,duration){
  const distance=Math.hypot(to.x-mothAt.x,to.y-mothAt.y,to.z-mothAt.z);homeMothFlight=chapterTime;
  homeMothTween=distance<1?null:{from:{...mothAt},to:{...to},duration,started:chapterTime,arc:Math.min(30,distance*.12)};
+}
+// The five-minute route ends with one pull. The furnished room is the reward;
+// repairs and arrangement are extra scenes, never gates on this ending.
+let homeShortFinale=false,homeSeatSlide=null;
+const finalCordTop={x:150,y:700,z:-100},finalCordGrip={x:150,y:335,z:-100},finalCordScaleY=(700-335)/125;
+async function beginShortHomeFinale(skipLine=false){
+ const token=homeEpoch;await activateHome();if(token!==homeEpoch)return;
+ homeShortFinale=true;homeStep('home-final-intro');homeAim(frontYaw);$('spark').hidden=true;
+ await homeWrite('Home Garland Pull',{position:finalCordTop,scale:{x:1,y:finalCordScaleY,z:1}});
+ if(token!==homeEpoch)return;
+ await homeWrite('Home Pull Handle',{scale:{y:1/finalCordScaleY}});if(token!==homeEpoch)return;
+ await homePack('cord',true);if(token!==homeEpoch)return;
+ const offer=()=>{if(token!==homeEpoch)return;homeStep('home-pull');homeTask('Pull the string lights',finalCordGrip);};
+ if(skipLine===true){resetSpeech();$('dialogue').hidden=true;offer();}
+ else homeSay('There’s another string. Could you pull it?',offer);
+}
+async function restoreShortGarden(){
+ await Promise.all([twoBoot,waterBoot]);
+ await update(wateringCan.id,{visible:false});
+ await update(gardenFlower.id,{visible:true,rotation:{y:frontYaw},scale:{x:1,y:1,z:1}});
+ for(let i=0;i<flowerPetals.length;i++)await update(flowerPetals[i].id,{rotation:{x:0,y:0,z:i*72},scale:{x:1,y:1,z:1}});
+ await update(moth.id,{visible:true,position:{...mothAt},rotation:{y:25},scale:{x:1,y:1,z:1}});
+}
+function lightShortHome(){
+ if(chapter!=='home-pull')return;
+ const token=homeEpoch;
+ homeStep('home-lights');resetSpeech();$('dialogue').hidden=false;$('dialogue').textContent='...';
+ homeProgress=0;homeLightProgress=0;homeLitCount=-1;homeSound('click');homePack('cord',false);
+ homePack('garland',true).then(()=>{if(token===homeEpoch)for(let i=0;i<48;i++)homeWrite('Interior Golden Bulb '+i,{visible:false});});
+ for(const o of homeObjects.filter(o=>/^Interior (Back Wall Plank |Sloped Ceiling |Roof Rafter |Ridge|Base Rail)/.test(o.name)))update(o.id,{visible:true});
+ // Practical lights come on in order, then reveal the rest of the furnished set.
+ homeAfter(.7,()=>showHomeStage(2));
+ homeAfter(1.7,()=>showHomeStage(3));
+ homeAfter(3.3,async()=>{
+   await showHomeStage(5);if(token!==homeEpoch)return;
+   await revealCompleteHome();if(token!==homeEpoch)return;
+   homeRadiusTarget=2500;await homeWrite('Home Story Props',{visible:true});if(token!==homeEpoch)return;
+   await restoreHomeBlanket('bed');if(token!==homeEpoch)return;
+   await restoreShortGarden();if(token!==homeEpoch)return;
+   flyHomeMoth({x:-220,y:682,z:-581},3);
+   homeSay('It’s warm in here.',()=>walkHome([{x:0,y:0,z:155},{x:-235,y:0,z:155}],()=>{
+     homeAim(90);homeStep('home-evening');
+     homeAfter(.5,()=>{homeSitTarget=1;homeSeatSlide={from:{...homeActor},started:chapterTime};});
+     homeAfter(2.4,()=>homeSay(['A place for our things.','And a place for us, '+visitor+'.'],()=>{
+       homeStep('home-quiet');document.body.dataset.storyComplete='true';$('shelf-book').hidden=false;
+       hideSpeechAfter(7,homeAfter);
+     }));
+   }));
+ });
 }
 
 let gazeActive=false,gazeX=innerWidth/2,gazeY=innerHeight/2,gazePitch=-8,gazeYaw=frontYaw,gazeWeight=0,gazeFrame=0;
@@ -2392,14 +2452,15 @@ requestAnimationFrame(tick);
 }
 // Save only recoverable chapter boundaries, never a transient drag or pose.
 const progressKey='milo-story-progress-v1';
-const progressStops=new Set(['play','seed','name','water','moth','cap','shelf','dust','home','rug','lamp','seat','blanket','lights','cosy']);
-const progressStages={intro:'play',play:'play',finding:'seed',carrying:'seed',planting:'seed',growing:'seed','name-intro':'name','name-search':'name','named-play':'water','water-find':'water','water-carry':'water','water-aim':'water','moth-arrival':'moth','moth-coax':'moth','garden-end':'cap','collection-find':'cap','collection-box-find':'cap','collection-offer':'cap','shelf-find':'shelf','shelf-arrive':'dust','shelf-cleaning':'dust','shelf-home':'home','home-box':'home','home-rug-find':'rug','home-rug-fade':'rug','home-lamp-find':'lamp','home-lamp-hold':'lamp','home-bed-find':'seat','home-cover':'seat','home-blanket-find':'blanket','home-blanket':'blanket','home-connect':'lights','home-quiet':'cosy'};
+const progressStops=new Set(['play','seed','name','water','moth','cap','shelf','dust','home','rug','finale','lamp','seat','blanket','lights','cosy']);
+const resumeStoryStop=stop=>['water','moth'].includes(stop)?'cap':['lamp','seat','blanket','lights'].includes(stop)?'finale':stop;
+const progressStages={intro:'play',play:'play',finding:'seed',carrying:'seed',planting:'seed',growing:'seed',grown:'name','name-intro':'name','name-search':'name','named-play':'cap','water-find':'water','water-carry':'water','water-aim':'water','moth-arrival':'moth','moth-coax':'moth','garden-end':'cap','collection-look':'cap','collection-find':'cap','collection-box-find':'cap','collection-offer':'cap','shelf-find':'shelf','shelf-arrive':'dust','shelf-cleaning':'dust','shelf-home':'home','home-box':'home','home-rug-find':'rug','home-rug-fade':'rug','home-lamp-find':'lamp','home-lamp-hold':'lamp','home-bed-find':'seat','home-cover':'seat','home-blanket-find':'blanket','home-blanket':'blanket','home-connect':'lights','home-final-intro':'finale','home-pull':'finale','home-lights':'finale','home-evening':'cosy','home-quiet':'cosy'};
 let lastProgress=null,hostProgress=null;
 function readProgress(){
  try{
    const value=hostProgress||JSON.parse(localStorage.getItem(progressKey)||'null');
    if(value?.version!==1||!progressStops.has(value.stop))return null;
-   return {version:1,stop:value.stop,visitor:typeof value.visitor==='string'?value.visitor.slice(0,32):'',name:typeof value.name==='string'?value.name.slice(0,24):'Milo',rug:value.rug===0?0:-7,blanket:value.blanket==='lap'?'lap':'bed'};
+   return {version:1,stop:resumeStoryStop(value.stop),visitor:typeof value.visitor==='string'?value.visitor.slice(0,32):'',name:typeof value.name==='string'?value.name.slice(0,24):'Milo',rug:value.rug===0?0:-7,blanket:value.blanket==='lap'?'lap':'bed'};
  }catch{return hostProgress;}
 }
 function saveProgress(stage){
@@ -2444,7 +2505,7 @@ notifyHost('request-progress');
 
 // Hidden author preview. Reset the existing runtime: Spline play frames
 // need their parent scene configuration and cannot reload themselves.
-const previewStops=['play','seed','name','water','moth','cap','shelf','dust','home','room','rug','lamp','seat','blanket','lights','cosy'];
+const previewStops=['play','seed','name','water','moth','cap','shelf','dust','home','room','rug','finale','lamp','seat','blanket','lights','cosy'];
 let previewReturnFocus=null;
 function closePreview(){
  $('preview-menu').hidden=true;previewReturnFocus?.focus?.({preventScroll:true});
@@ -2532,12 +2593,16 @@ async function startPreview(stop){
    $('water-can').hidden=false;$('spark').hidden=false;revealWateringCan();
    objective('Give the watering can to '+chosenName);return;
  }
+ if(['moth','lamp','seat','blanket','lights','cosy','room'].includes(stop)){
  await update(gardenFlower.id,{visible:true,rotation:{y:frontYaw},scale:{x:1,y:1,z:1}});
- // Watering is already complete at every checkpoint from the moth onward.
- canAt={x:205,y:20,z:80};restoreFoundObject(wateringCan,canMeshes);
- await update(wateringCan.id,{position:canAt,rotation:{x:0,y:0,z:0}});
+ // The optional watering/moth scenes retain their own completed garden.
+ if(['moth','lamp','seat','blanket','lights'].includes(stop)){
+   canAt={x:205,y:20,z:80};restoreFoundObject(wateringCan,canMeshes);
+   await update(wateringCan.id,{position:canAt,rotation:{x:0,y:0,z:0}});
+ }
  for(let i=0;i<flowerPetals.length;i++)await update(flowerPetals[i].id,{rotation:{x:0,y:0,z:i*72},scale:{x:1,y:1,z:1}});
  await update(moth.id,{visible:true,position:{x:145,y:68,z:86},rotation:{y:25},scale:{x:1,y:1,z:1}});
+ }
  if(stop==='moth'){
    enter('moth-coax');mothOffered=true;mothOfferAt=chapterTime-2;$('moth-guide').hidden=false;$('spark').hidden=false;
    objective('Bring the moth to '+chosenName);return;
@@ -2548,14 +2613,14 @@ async function startPreview(stop){
  await update(keepsakeBox.id,{position:boxAt});await update(blueCap.id,{position:capAt});
  enter('collection-end');await startShelf();
  if(stop==='dust'){$('shelf-find').onclick();return;}
- if(['home','room','rug','lamp','seat','blanket','lights','cosy'].includes(stop)){
+ if(['home','room','rug','finale','lamp','seat','blanket','lights','cosy'].includes(stop)){
    resetSpeech();$('dialogue').hidden=true;tasks.length=0;
    restoreFoundObject(cozyShelf,shelfMeshes);shelfAt=shelfHomePosition();shelfScale=homeLayout.shelf.scale;
    await update(cozyShelf.id,{position:shelfAt,rotation:{y:shelfYaw},scale:{x:shelfScale,y:shelfScale,z:shelfScale}});
    for(const d of shelfDust){d.clean=1;await update(d.object.id,{visible:false});}
    await update(shelfDustRoot.id,{visible:false});enter('shelf-home');
    $('shelf-find').hidden=true;$('spark').hidden=true;$('shelf-book').hidden=false;$('collect-cap').hidden=false;$('pet').hidden=false;
-   objective('');if(['rug','lamp','seat','blanket','lights','cosy'].includes(stop)){await previewHomeChapter(stop);return;}if(stop==='room')await showRoomModel(true);else choice('Continue building',beginHomeStory);
+   objective('');if(['rug','finale','lamp','seat','blanket','lights','cosy'].includes(stop)){await previewHomeChapter(stop);return;}if(stop==='room')await showRoomModel(true);else choice('Continue building',beginHomeStory);
  }
 }
 

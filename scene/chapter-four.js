@@ -98,7 +98,7 @@ function finishShelfCleaning(){
  shelfWipe=null;document.body.dataset.shelfWiping='false';clearShelfFeedback();
  for(const d of shelfDust){d.clean=1;update(d.object.id,{visible:false});}
  update(shelfDustRoot.id,{visible:false});enter('shelf-ready');objective('');$('shelf-clean').hidden=true;
- afterSpeech(0,()=>{if(chapter==='shelf-ready')speak('There’s a book already.',()=>speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();}));});
+ afterSpeech(0,()=>{if(chapter==='shelf-ready')speak('And room for more.',()=>{if(chapter==='shelf-ready')placeShelf();});});
 }
 $('shelf-clean').onpointerdown=e=>{
  if(e.button>0||e.isPrimary===false||shelfWipe||chapter!=='shelf-cleaning')return;
@@ -134,9 +134,9 @@ window.addEventListener('blur',()=>releaseShelf({}));
 function placeShelf(){
  if(chapter!=='shelf-ready')return;
  enter('shelf-home');$('shelf-book').hidden=false;$('collect-cap').hidden=false;$('choice').hidden=true;
- speak('Our little corner.');homeAfter(4,()=>{if(chapter==='shelf-home')beginHomeStory();});
+ speak('Our little corner.',()=>{if(chapter==='shelf-home')beginHomeStory();});
 }
-$('shelf-book').onclick=()=>{if(chapter==='shelf-home'||chapter==='home-quiet')speakReaction('Maybe we can read it together.');};
+$('shelf-book').onclick=()=>{if((chapter==='shelf-home'||chapter==='home-quiet')&&!speechPending)speakReaction('Maybe we can read it together.');};
 function shelfPose(p){
  if(!shelfStates())return p;
  p.headX=8;p.headY=-12;

@@ -11,7 +11,7 @@ function fitVisualViewport(){
 }
 window.visualViewport?.addEventListener('resize',fitVisualViewport);window.visualViewport?.addEventListener('scroll',fitVisualViewport);fitVisualViewport();
 let watchdog=0,ready=false;
-const progressKey='milo-story-progress-v1',stops=new Set(['play','seed','name','water','moth','cap','shelf','dust','home','rug','lamp','seat','blanket','lights','cosy']);
+const progressKey='milo-story-progress-v1',stops=new Set(['play','seed','name','water','moth','cap','shelf','dust','home','rug','finale','lamp','seat','blanket','lights','cosy']);
 function validProgress(value){return value?.version===1&&stops.has(value.stop)&&typeof value.visitor==='string'&&value.visitor.length<=32&&typeof value.name==='string'&&value.name.length<=24;}
 function ownsFrame(source){
  try{for(let i=0;source&&i<8;i++){if(source===frame.contentWindow)return true;if(source===source.parent)return false;source=source.parent;}}catch{}return false;

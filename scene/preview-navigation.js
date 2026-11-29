@@ -1,6 +1,6 @@
 // Hidden author preview. Reset the existing runtime: Spline play frames
 // need their parent scene configuration and cannot reload themselves.
-const previewStops=['play','seed','name','water','moth','cap','shelf','dust','home','room','rug','lamp','seat','blanket','lights','cosy'];
+const previewStops=['play','seed','name','water','moth','cap','shelf','dust','home','room','rug','finale','lamp','seat','blanket','lights','cosy'];
 let previewReturnFocus=null;
 function closePreview(){
  $('preview-menu').hidden=true;previewReturnFocus?.focus?.({preventScroll:true});
@@ -88,12 +88,16 @@ async function startPreview(stop){
    $('water-can').hidden=false;$('spark').hidden=false;revealWateringCan();
    objective('Give the watering can to '+chosenName);return;
  }
+ if(['moth','lamp','seat','blanket','lights','cosy','room'].includes(stop)){
  await update(gardenFlower.id,{visible:true,rotation:{y:frontYaw},scale:{x:1,y:1,z:1}});
- // Watering is already complete at every checkpoint from the moth onward.
- canAt={x:205,y:20,z:80};restoreFoundObject(wateringCan,canMeshes);
- await update(wateringCan.id,{position:canAt,rotation:{x:0,y:0,z:0}});
+ // The optional watering/moth scenes retain their own completed garden.
+ if(['moth','lamp','seat','blanket','lights'].includes(stop)){
+   canAt={x:205,y:20,z:80};restoreFoundObject(wateringCan,canMeshes);
+   await update(wateringCan.id,{position:canAt,rotation:{x:0,y:0,z:0}});
+ }
  for(let i=0;i<flowerPetals.length;i++)await update(flowerPetals[i].id,{rotation:{x:0,y:0,z:i*72},scale:{x:1,y:1,z:1}});
  await update(moth.id,{visible:true,position:{x:145,y:68,z:86},rotation:{y:25},scale:{x:1,y:1,z:1}});
+ }
  if(stop==='moth'){
    enter('moth-coax');mothOffered=true;mothOfferAt=chapterTime-2;$('moth-guide').hidden=false;$('spark').hidden=false;
    objective('Bring the moth to '+chosenName);return;
@@ -104,13 +108,13 @@ async function startPreview(stop){
  await update(keepsakeBox.id,{position:boxAt});await update(blueCap.id,{position:capAt});
  enter('collection-end');await startShelf();
  if(stop==='dust'){$('shelf-find').onclick();return;}
- if(['home','room','rug','lamp','seat','blanket','lights','cosy'].includes(stop)){
+ if(['home','room','rug','finale','lamp','seat','blanket','lights','cosy'].includes(stop)){
    resetSpeech();$('dialogue').hidden=true;tasks.length=0;
    restoreFoundObject(cozyShelf,shelfMeshes);shelfAt=shelfHomePosition();shelfScale=homeLayout.shelf.scale;
    await update(cozyShelf.id,{position:shelfAt,rotation:{y:shelfYaw},scale:{x:shelfScale,y:shelfScale,z:shelfScale}});
    for(const d of shelfDust){d.clean=1;await update(d.object.id,{visible:false});}
    await update(shelfDustRoot.id,{visible:false});enter('shelf-home');
    $('shelf-find').hidden=true;$('spark').hidden=true;$('shelf-book').hidden=false;$('collect-cap').hidden=false;$('pet').hidden=false;
-   objective('');if(['rug','lamp','seat','blanket','lights','cosy'].includes(stop)){await previewHomeChapter(stop);return;}if(stop==='room')await showRoomModel(true);else choice('Continue building',beginHomeStory);
+   objective('');if(['rug','finale','lamp','seat','blanket','lights','cosy'].includes(stop)){await previewHomeChapter(stop);return;}if(stop==='room')await showRoomModel(true);else choice('Continue building',beginHomeStory);
  }
 }

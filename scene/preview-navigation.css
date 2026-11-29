@@ -9,3 +9,7 @@
 body[data-room-preview=true] #pet,body[data-room-preview=true] .arm-handle,body[data-room-preview=true] #collect-cap,body[data-room-preview=true] #shelf-book{display:none;pointer-events:none}
 
 @media(max-width:700px),(max-height:650px){#preview-menu{display:block;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));overscroll-behavior:contain}#preview-menu>div{width:min(100%,416px);margin:0 auto}#preview-stops{grid-template-columns:repeat(2,minmax(0,1fr))}#preview-menu button{min-height:48px;font-size:11px;padding:10px}#preview-actions{flex-wrap:wrap}}
+
+#preview-stops details{grid-column:1/-1;margin-top:8px;font:11px/1.6 var(--font);color:#a4a5a7}
+#preview-stops summary{cursor:pointer;padding:10px 0}
+#preview-stops details button{display:block;width:100%;margin-top:8px}

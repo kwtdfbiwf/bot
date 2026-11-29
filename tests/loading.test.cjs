@@ -17,6 +17,8 @@ events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:
 events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'retry'}});assert.equal(retry.hidden,true);assert.equal(status.textContent,'Loading Milo…');
 events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'save-progress',value:{version:1,stop:'cosy',visitor:'Alee',name:'Pip',blanket:'lap',rug:0}}});
 assert(saved.has('milo-story-progress-v1'),'First-party storage must save progress when the embedded scene cannot');
+events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'save-progress',value:{version:1,stop:'finale',visitor:'Alee',name:'Pip',blanket:'bed',rug:0}}});assert.equal(JSON.parse(saved.get('milo-story-progress-v1')).stop,'finale','The host must accept the shortened finale checkpoint');
+events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'save-progress',value:{version:1,stop:'cosy',visitor:'Alee',name:'Pip',blanket:'lap',rug:0}}});
 events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'request-progress'}});assert.equal(replies.at(-1).value.stop,'cosy');
 events.message({source:{},origin:'null',data:{source:'milo-story',type:'clear-progress'}});assert(saved.has('milo-story-progress-v1'),'Unrelated opaque frames cannot change the player save');
 events.message({source:sourceFrame,origin:'null',data:{source:'milo-story',type:'clear-progress'}});assert.equal(saved.size,0);

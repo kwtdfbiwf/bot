@@ -86,7 +86,7 @@ async function preparePlant(){
 const plantBoot=preparePlant();
 function startChapter(){
  enter('intro');
- afterSpeech(14,()=>speak('Oh. You’re still here.',()=>speak('Is that little light yours?',()=>{
+ afterSpeech(reduced?2:12.5,()=>speak('Oh. You’re still here.',()=>speak('Is that little light yours?',()=>{
    enter('play');$('spark').hidden=false;$('pet').hidden=false;$('five').hidden=false;
 
    choice('Look around together',lookAround);
@@ -142,9 +142,7 @@ $('soil').onclick=()=>{
 };
 function finishGrowing(){
  enter('grown');objective('');$('growth').hidden=true;$('soil').classList.add('grown');$('soil').disabled=true;$('soil').hidden=true;lightPinned=false;
- after(1.5,()=>speak('It’s… alive.',()=>speak('We did that. Together.',()=>{
-   choice('Sit with Milo',restTogether);
- })));
+ after(1,()=>speak('It’s… alive.',()=>speak('We did that. Together.',beginNaming)));
 }
 function restTogether(){
  if(chapter!=='grown')return;enter('resting');seatedAt=chapterTime;$('spark').hidden=true;$('soil').hidden=true;
