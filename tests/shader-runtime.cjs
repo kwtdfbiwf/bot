@@ -26,4 +26,4 @@ const tsl={vec2:vector,vec3:vector,
  smoothstep(lo,hi,x){return new Node(()=>{const t=Math.max(0,Math.min(1,(raw(x)-raw(lo))/(raw(hi)-raw(lo))));return t*t*(3-2*t)})},
  mix(a,b,t){return a.add(b.sub(a).mul(t))}};
 
-module.exports={sample,three:{tsl,Vector2,Vector3,Color,MeshBasicNodeMaterial:class{},MeshStandardNodeMaterial:class{},DoubleSide:2}};
+module.exports={sample,three:{tsl,Vector2,Vector3,Color,MeshBasicNodeMaterial:class{},MeshStandardNodeMaterial:class{},MeshPhysicalNodeMaterial:class{},DoubleSide:2}};

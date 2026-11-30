@@ -58,7 +58,7 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
  if(process.argv[2]==='room-textures'){
    await $('preview-play').onclick();await advance(.1,false);
    const names=['Interior Floor Plank 0 0','Interior Back Wall Plank 8','Interior Sloped Ceiling -1 0','Interior Roof Rafter -1 -230'];
-   const read=(name,p,normal=[0,1,0])=>{sample.position=p;sample.normal=normal;const m=shaderMaterials.get(name);assert(m,name+' must keep its room-light material');assert.equal(m.transparent,false);return m.colorNode.eval()};
+   const read=(name,p,normal=[0,1,0])=>{sample.position=p;sample.normal=normal;const m=shaderMaterials.get(name);assert(m,name+' must keep its room-light material');assert.equal(m.transparent,false);assert(m instanceof three.MeshPhysicalNodeMaterial,'Revealed timber must receive cast shadows');assert.equal(m.specularIntensity,0,'Hidden timber cannot reveal specular highlights');assert.equal(m.emissiveNode,undefined,'The room timber must not wash out cast shadows with emissive colour');return m.colorNode.eval()};
    for(const name of names.slice(1))assert(read(name,[0,300,-817]).every(v=>v===0),'Texture cannot reveal a wall before its chapter');
    assert(read(names[0],[650,0,-750]).every(v=>v===0),'Texture cannot reveal the distant dark floor');
    await $('preview-cosy').onclick();await advance(.4,false);

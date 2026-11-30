@@ -538,13 +538,18 @@ async function prepareSearchLight(root,meshes,options={}){
        // Matte clay with a broad front/overhead key. Apply the beam to the
        // final colour so ambient light and specular can't reveal unlit parts.
        const diffuse=tsl.normalWorld.dot(tsl.vec3(.35,.8,.45).normalize()).max(0).mul(.65).add(.35);
-       const m=new three.MeshBasicNodeMaterial();
+       const m=new three.MeshPhysicalNodeMaterial();
+       m.roughness=.9;m.metalness=0;m.specularIntensity=0;
        // Pass numeric linear RGB: the runtime's vec3(Color) conversion
        // renders black on this backend.
        const rgb=[1,3,5].map(i=>{const s=parseInt(color.slice(i,i+2),16)/255;return s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4);});
        const albedo=surface?.texture?tsl.texture(surface.texture,tsl.uv()).rgb:tsl.vec3(...rgb);
-       m.colorNode=albedo.mul(diffuse).mul(illumination);
-       if(options.warm?.includes(mesh.name))m.colorNode=tsl.mix(m.colorNode,tsl.vec3(1.5,.88,.32).mul(diffuse).mul(illumination),state.warmth);
+       // Finds retain their soft cursor beam. Once found, they receive real
+       // room lighting and cast shadows instead of staying evenly self-lit.
+       const surfaceColor=albedo.mul(tsl.mix(tsl.float(1),diffuse,state.active));
+       m.colorNode=surfaceColor.mul(illumination);
+       m.emissiveNode=albedo.mul(diffuse).mul(beam).mul(state.active).mul(.65);
+       if(options.warm?.includes(mesh.name))m.emissiveNode=m.emissiveNode.add(tsl.vec3(.75,.34,.10).mul(illumination).mul(state.warmth));
        m.side=three.DoubleSide;m.transparent=!!options.fade;
        if(options.fade)m.opacityNode=state.opacity;
        return m;
@@ -1886,7 +1891,8 @@ async function prepareHome(){
      const first=all.find(o=>o.name.startsWith('Interior Floor Plank '));
      const wood=first&&spline.getTexture?await spline.getTexture(first.id):null;
      const floor=await spline.createCustomMaterial(three=>{
-       const {tsl}=three,m=new three.MeshBasicNodeMaterial();homeFloorRadius=tsl.uniform(0);
+       const {tsl}=three,m=new three.MeshPhysicalNodeMaterial();homeFloorRadius=tsl.uniform(0);
+       m.roughness=.92;m.metalness=0;m.specularIntensity=0;
        homeFloorActor=tsl.uniform(new three.Vector2(0,0));homeFloorLamp=tsl.uniform(0);homeFloorGarland=tsl.uniform(0);
        const floorPoint=tsl.vec2(tsl.positionWorld.x,tsl.positionWorld.z);
        const distance=floorPoint.sub(tsl.vec2(0,120)).length();
@@ -1901,7 +1907,10 @@ async function prepareHome(){
        const board=boardX.mul(17.1).add(boardZ.mul(7.9)).sin();
        const grainUv=tsl.vec2(tsl.positionWorld.z.mul(1/520).add(board.mul(.37)),tsl.positionWorld.x.mul(1/170).add(board.mul(.19))).fract();
        const base=tsl.vec3(.39,.3,.21),albedo=wood?.texture?tsl.mix(base,tsl.texture(wood.texture,grainUv).rgb,tsl.float(.9)):base;
-       m.colorNode=albedo.mul(board.mul(.10).add(.96)).mul(illumination);m.transparent=false;m.depthWrite=true;return m;
+       // Keep the story's reveal mask on the albedo, but let scene lights and
+       // shadow maps shade it. No emissive floor: furniture can cast onto it.
+       m.colorNode=albedo.mul(board.mul(.10).add(.96)).mul(illumination);
+       m.transparent=false;m.depthWrite=true;m.depthTest=true;return m;
      });
      for(const o of all.filter(o=>o.name.startsWith('Interior Floor Plank ')))await spline.setMaterial(o.id,floor);
    }catch(error){console.warn('Home floor fade:',error.message);}
@@ -1920,18 +1929,18 @@ async function prepareHome(){
      ['rafter',/^Interior (Roof Rafter |Base Rail)/]
    ]){
      const wood=await spline.createCustomMaterial(three=>{
-       const {tsl}=three,m=new three.MeshBasicNodeMaterial();
+       const {tsl}=three,m=new three.MeshPhysicalNodeMaterial();
+       m.roughness=.94;m.metalness=0;m.specularIntensity=0;
        if(!homeWallLight){homeWallLight=tsl.uniform(0);homeLampPool=tsl.uniform(0);}
        const delta=tsl.positionWorld.sub(tsl.vec3(-77,220,-817));
        const pool=tsl.float(1).sub(tsl.smoothstep(100,420,delta.length())).mul(.48).mul(homeLampPool);
-       const diffuse=tsl.normalWorld.dot(tsl.vec3(.35,.8,.45).normalize()).max(0).mul(.45).add(.55);
        const p=tsl.positionLocal||tsl.positionWorld;
        const grainUv=(kind==='wall'?tsl.vec2(tsl.positionWorld.y.mul(1/500),tsl.positionWorld.x.mul(1/155)):
          kind==='roof'?tsl.vec2(p.z.mul(1/500),p.x.mul(1/155)):tsl.vec2(p.y.mul(1/500),p.x.mul(1/100))).fract();
        const base=tsl.vec3(.31,.17,.075),albedo=grain?.texture?tsl.mix(base,tsl.texture(grain.texture,grainUv).rgb,tsl.float(.9)):base;
        const board=kind==='wall'?tsl.positionWorld.x.add(712.5).div(75).floor():tsl.positionWorld.y.sub(13).div(80).floor();
        const tone=board.mul(13.7).sin().mul(.075).add(.96);
-       m.colorNode=albedo.mul(tone).mul(diffuse).mul(kind==='rafter'?.58:.8).mul(tsl.mix(pool,tsl.float(1),homeWallLight));
+       m.colorNode=albedo.mul(tone).mul(kind==='rafter'?.65:1).mul(tsl.mix(pool,tsl.float(1),homeWallLight));
        m.transparent=false;m.depthWrite=true;m.depthTest=true;return m;
      });
      for(const o of homeObjects.filter(o=>pattern.test(o.name)))await spline.setMaterial(o.id,wood);

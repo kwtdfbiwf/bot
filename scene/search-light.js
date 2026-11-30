@@ -42,13 +42,18 @@ async function prepareSearchLight(root,meshes,options={}){
        // Matte clay with a broad front/overhead key. Apply the beam to the
        // final colour so ambient light and specular can't reveal unlit parts.
        const diffuse=tsl.normalWorld.dot(tsl.vec3(.35,.8,.45).normalize()).max(0).mul(.65).add(.35);
-       const m=new three.MeshBasicNodeMaterial();
+       const m=new three.MeshPhysicalNodeMaterial();
+       m.roughness=.9;m.metalness=0;m.specularIntensity=0;
        // Pass numeric linear RGB: the runtime's vec3(Color) conversion
        // renders black on this backend.
        const rgb=[1,3,5].map(i=>{const s=parseInt(color.slice(i,i+2),16)/255;return s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4);});
        const albedo=surface?.texture?tsl.texture(surface.texture,tsl.uv()).rgb:tsl.vec3(...rgb);
-       m.colorNode=albedo.mul(diffuse).mul(illumination);
-       if(options.warm?.includes(mesh.name))m.colorNode=tsl.mix(m.colorNode,tsl.vec3(1.5,.88,.32).mul(diffuse).mul(illumination),state.warmth);
+       // Finds retain their soft cursor beam. Once found, they receive real
+       // room lighting and cast shadows instead of staying evenly self-lit.
+       const surfaceColor=albedo.mul(tsl.mix(tsl.float(1),diffuse,state.active));
+       m.colorNode=surfaceColor.mul(illumination);
+       m.emissiveNode=albedo.mul(diffuse).mul(beam).mul(state.active).mul(.65);
+       if(options.warm?.includes(mesh.name))m.emissiveNode=m.emissiveNode.add(tsl.vec3(.75,.34,.10).mul(illumination).mul(state.warmth));
        m.side=three.DoubleSide;m.transparent=!!options.fade;
        if(options.fade)m.opacityNode=state.opacity;
        return m;
