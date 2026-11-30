@@ -41,9 +41,9 @@ async function homePack(key,visible,searchOnly=false){
  await Promise.all(p.members.map(o=>update(o.id,{visible:visible&&o.name!=='Home Blanket Draped Cloth'&&(!searchOnly||o.id!==p.root.id)&&(!/^(Interior Golden Bulb|Interior Bulb Socket) /.test(o.name)||Number(o.name.split(' ').at(-1))%2===0)})));
 }
 function homeAfter(seconds,fn){const token=homeEpoch;after(seconds,()=>{if(token===homeEpoch)fn();});}
-function homeSay(lines,done){
+function homeSay(lines,done,options={}){
  const token=homeEpoch,list=Array.isArray(lines)?lines:[lines];let index=0;
- function next(){if(token!==homeEpoch)return;if(index<list.length)speak(list[index++],next);else done?.();}next();
+ function next(){if(token!==homeEpoch)return;if(index<list.length)speak(list[index++],next,options);else done?.();}next();
 }
 function homeChoices(a,b){
  $('home-choices').hidden=false;

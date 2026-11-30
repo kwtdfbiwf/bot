@@ -20,7 +20,7 @@ const homeFixtures=['Interior Home','Interior Floor Plank 0 0','Interior Back Wa
 const homeGroups=new Set(['Interior Home','Interior Travel Chest','Interior Rust Bed','Interior Book Crate','Interior Table Lamp','Interior Bedside Cabinet','Interior Daybed','Interior Fringed Rug','Interior Window','Interior Bulb Garlands','Interior Slippers','Home Story Props','Home Rolled Rug','Home Loose Thread','Home Lamp Cable','Home Daybed Cover','Home Folded Blanket','Home Connector','Home Loose Plug','Home Garland Pull','Home Seat Dust']);
 const spline={ready:Promise.resolve(),async getTexture(id){return process.argv[2]==='room-textures'&&/^(Interior Floor Plank |Interior Back Wall Plank )/.test(id)?{texture:{fixture:true}}:null},async getAllObjects(){for(const name of homeFixtures){const o=await spline.findObjectByName(name);o.type=homeGroups.has(name)?'Empty':'Mesh';}return [...objects.values()];},async createCustomMaterial(factory){return factory(three)},async setMaterial(id,m){if(typeof m==="function")m=m(three);shaderMaterials.set(id,m);return m},async findObjectByName(name){if(!objects.has(name))objects.set(name,{id:name,name,position:{x:0,y:name.startsWith('Robot Leg')?100:102,z:0}});return objects.get(name)},async updateObject(id,props){updateCount++;if(traceHead&&id==='Robot Head Pivot'&&Number.isFinite(props.rotation?.y))pickupHead.push(props.rotation.y);writes.set(id,merge(writes.get(id)||{},props));return true},async getGeometry(id){if(id==='Home Cover Fabric'){const vertices=[];for(const [z,y] of [[-80,127],[-40,202],[20,184],[100,118],[200,116],[375,103]])for(const x of [-595,-580,-555,-445,-335,-310,-295])vertices.push(x,y,z);return {vertices};}return null},async createObject(type,props){const o={id:props.name,...props};objects.set(o.id,o);writes.set(o.id,props);return o}};
 const previewMode=(process.argv[2]||'').startsWith('preview:')?process.argv[2].slice(8):'';
-const phoneMatch=(process.argv[2]||'').match(/^(?:mobile|home-mobile|short-story-mobile):(\d+)x(\d+)$/),phoneSize=phoneMatch?phoneMatch.slice(1).map(Number):null;
+const phoneMatch=(process.argv[2]||'').match(/^(?:mobile|home-mobile|short-story-mobile|seed-dialogue-mobile):(\d+)x(\d+)$/),phoneSize=phoneMatch?phoneMatch.slice(1).map(Number):null;
 let reloads=0;const hostMessages=[],host={postMessage:message=>hostMessages.push(message)};
 const context={console,spline,Math,Promise,Error,localStorage:{getItem:k=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');return savedNames.get(k);},setItem:(k,v)=>{if(process.argv[2]==='resume-host')throw Error('Blocked iframe storage');savedNames.set(k,v);},removeItem:k=>savedNames.delete(k)},document:{addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)},body,documentElement:root,hidden:false,getElementById:id=>elements.get(id),createElement:()=>new Element('span'),createTextNode:text=>text},innerWidth:phoneSize?.[0]||1280,innerHeight:phoneSize?.[1]||720,performance:{now:()=>now},matchMedia:query=>({matches:!!phoneSize&&query==='(pointer: coarse)'}),location:{reload(){reloads++}},requestAnimationFrame:fn=>{rafs.push(fn)},setTimeout:(fn,delay=0)=>{const id=++timerId;queue.push({id,at:now+delay,fn});return id},clearTimeout:id=>{queue=queue.filter(t=>t.id!==id)},window:{top:host,addEventListener:(name,fn)=>{(events[name]??=[]).push(fn)}}};
 vm.createContext(context);vm.runInContext(html.split('<script>')[1].split('</script>')[0].replace('function screenPoint(', 'window.testSpeak=speak;window.testGesture=()=>({gesture:storyGesture,pose:lastPose,left:projectedHand(lastPose,"left"),right:projectedHand(lastPose,"right")});window.testPolish=()=>({speech:speechLine?{text:speechLine.text,pending:speechPending,typing:speechTyping}:null,feet:homeMove?.gait?.feet,gait:homeMove?.gait,actor:{...homeActor},yaw,floorActor:homeFloorActor?.value,floorLamp:homeFloorLamp?.value,floorGarland:homeFloorGarland?.value});window.testMobile=()=>({radius:cursorRadius(),camera:{...storyCamera},gazeX,gazeY,chapter,pan:mobilePan});window.testTime=()=>storyNow();window.testRest=()=>{enter("grown");growth=1;restTogether();};window.testMothReturn=()=>{enter("moth-landed");returnMoth();};window.testProject=screenPoint;window.testHomeHand=()=>projectedHand(lastPose,"right");window.testPointAtHeight=pointAtHeight;window.testShelfPoint=shelfPoint;window.testDustLayout=()=>shelfDustLayout;function screenPoint('),context);
@@ -69,6 +69,37 @@ async function until(predicate,seconds=40){for(let i=0;i<seconds*10;i++){if(pred
    assert(Math.abs(c[0]-d[0])>.025,'Wall grain must remain visible at room scale');
    assert.notDeepEqual(read(names[0],[-180,0,315]),read(names[0],[-168,0,315]),'The grain repeats correctly across negative world coordinates');
    console.log('PASS: textured floor, wall, ceiling and rafters stay opaque, reveal together and retain visible grain');return;
+ }
+ if((process.argv[2]||'').startsWith('seed-dialogue')){
+   const speech=()=>context.window.testPolish().speech;
+   const move=(x,y)=>events.pointermove.forEach(fn=>fn({isPrimary:true,clientX:x,clientY:y}));
+   const over=(height=310)=>{const p=project(0,height,75);move(p.x-14,p.y+12);};
+   const pickup=async()=>{await $('preview-seed').onclick();await advance(.2,false);$('seed').onclick({detail:0});};
+   const response="I doesn't belong on me";
+   await $('preview-seed').onclick();over();await advance(6,false);
+   assert.notEqual(speech()?.text,response,'The seed must be picked up before reacting');
+   await pickup();over();await advance(2,false);assert.notEqual(speech().text,response,'A brief hover is not enough');
+   move(0,0);await advance(.2,false);over();await advance(2,false);
+   assert.notEqual(speech().text,response,'Leaving Milo resets the continuous hover');
+   await advance(2,false);assert.equal(speech().text,response);assert.equal(body.dataset.chapter,'carrying');
+   context.window.testSpeak('Still holding it.');await advance(6,false);
+   assert.equal(speech().text,'Still holding it.','The reaction plays only once for a carried seed');
+   await pickup();over(200);await advance(5,false);assert.equal(speech().text,response,'Holding the seed over his torso also works');
+   await pickup();move(0,0);await advance(5,false);over();await advance(1,false);
+   context.document.hidden=true;events.visibilitychange.forEach(fn=>fn());await advance(10,false);
+   context.document.hidden=false;events.visibilitychange.forEach(fn=>fn());await advance(1,false);
+   assert.notEqual(speech().text,response,'Background time cannot finish a hover');
+   await advance(1.3,false);assert.equal(speech().text,response);
+   await pickup();over();await advance(2,false);$('soil').onclick();await advance(6,false);
+   assert.notEqual(speech().text,response,'Planting cancels the pending hover response');
+   await $('preview-finale').onclick();$('home-interact').onclick({detail:0});
+   async function waitLine(text){for(let i=0;i<250&&speech()?.text!==text;i++)await advance(.1,false);assert.equal(speech()?.text,text);assert.equal(body.dataset.dialoguePosition,'bottom',text+' belongs above Continue');}
+   const next=()=>{if(speech()?.typing)$('speech-next').onclick();$('speech-next').onclick();};
+   await waitLine('It’s warm in here.');next();await waitLine('A place for our things.');next();
+   await waitLine('And a place for us, friend.');next();await advance(.2,false);
+   assert.equal(body.dataset.chapter,'home-quiet');assert.equal(body.dataset.dialoguePosition,'bottom','The last line cannot jump upward after Continue');
+   context.window.testSpeak('Another line.');assert.equal(body.dataset.dialoguePosition,undefined,'Normal dialogue restores its default placement');
+   console.log('PASS: '+(phoneSize?'mobile':'desktop')+' seed dwell, pause/reset/cancellation, one-time reaction and all three bottom-positioned ending lines');return;
  }
  if(shortWalk){
    const started=now,emit=(type,e)=>events[type].forEach(fn=>fn({pointerType:phoneSize?'touch':'mouse',isPrimary:true,...e}));

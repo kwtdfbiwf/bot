@@ -4,5 +4,6 @@
 #home-choices{position:fixed;z-index:9;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:12px;max-width:calc(100% - 32px)}
 #home-choices button{font:11px var(--font);color:var(--ink);background:#000b;border:1px solid #d8cba16b;border-radius:2px;padding:13px 18px;min-height:44px;cursor:pointer}
 body[data-chapter^=home-] #dialogue{top:max(11vh,70px);bottom:auto}
+body[data-chapter^=home-][data-dialogue-position=bottom] #dialogue{top:auto;bottom:var(--dialogue-bottom,80px)}
 body[data-home-dragging=true]{user-select:none;-webkit-user-select:none;cursor:grabbing}
 @media(max-width:600px){#home-choices{gap:8px}#home-choices button{padding:11px 12px;font-size:10px}}

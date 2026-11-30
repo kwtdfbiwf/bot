@@ -43,7 +43,7 @@ function lightShortHome(){
      homeAfter(2.4,()=>homeSay(['A place for our things.','And a place for us, '+visitor+'.'],()=>{
        homeStep('home-quiet');document.body.dataset.storyComplete='true';$('shelf-book').hidden=false;
        hideSpeechAfter(7,homeAfter);
-     }));
-   }));
+     },{position:'bottom'}));
+   }),{position:'bottom'});
  });
 }

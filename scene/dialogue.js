@@ -1,6 +1,6 @@
 let speechLine=null;
 let speechLayoutKey='';
-function resetSpeech(){clearTimeout(typing);speechLine=null;storyGesture=null;speechTyping=false;speechUntil=0;speechPending=false;$('speech-controls').hidden=true;}
+function resetSpeech(){clearTimeout(typing);speechLine=null;storyGesture=null;speechTyping=false;speechUntil=0;speechPending=false;$('speech-controls').hidden=true;delete document.body.dataset.dialoguePosition;}
 function typeSpeechLine(){
  const line=speechLine;if(!line)return;clearTimeout(typing);speechTyping=true;speechUntil=0;line.n=0;
  function next(){
@@ -12,8 +12,8 @@ function finishSpeechTyping(){
  if(!speechLine)return;clearTimeout(typing);speechLine.n=speechLine.text.length;$('dialogue').textContent=speechLine.text;speechTyping=false;
  speechUntil=speechPending?Infinity:storyNow()+Math.max(2200,speechLine.text.length*55);
 }
-function speak(text,done){
- resetSpeech();$('dialogue').hidden=false;$('dialogue').textContent='';
+function speak(text,done,options={}){
+ resetSpeech();if(options.position)document.body.dataset.dialoguePosition=options.position;$('dialogue').hidden=false;$('dialogue').textContent='';
  if(text==='...'){$('dialogue').textContent=text;return;}
  speechLine={text,done,n:0};speechPending=!!done;typeSpeechLine();syncSpeechControls();
  startStoryGesture(text);

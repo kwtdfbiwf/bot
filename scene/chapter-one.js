@@ -4,6 +4,7 @@ let chapter='waiting',chapterTime=0,chapterAt=0,lastFrame=0,playCount=0;
 let pointerX=innerWidth/2,pointerY=innerHeight/2,lastPointerAt=0,reactionAt=-100,reaction='';
 let growth=0,lightPinned=false,plant=null,leafLeft=null,leafRight=null,newLeaf=null,stem=null,seedModel=null,seedShell=null;
 let pointerNearPlant=false,petCount=0,plantReady=false,chapterFailed=false,seatedAt=0;
+let seedMiloHold=0,seedMiloReacted=false;
 const tasks=[];
 const after=(seconds,fn)=>tasks.push({at:chapterTime+seconds,fn});
 const enter=next=>{chapter=next;chapterAt=chapterTime;document.body.dataset.chapter=next;saveProgress(next);};
@@ -114,7 +115,7 @@ function lookAround(){
 }
 function pickSeed(e){
  if(chapter!=='finding'||!canDiscover('seed',e))return;
- enter('carrying');document.body.dataset.carrying='true';$('seed').setAttribute('aria-label','Seed collected');$('seed').tabIndex=-1;
+ enter('carrying');seedMiloHold=0;seedMiloReacted=false;document.body.dataset.carrying='true';$('seed').setAttribute('aria-label','Seed collected');$('seed').tabIndex=-1;
  place($('seed'),{x:pointerX+14,y:pointerY-12});restoreFoundObject(seedModel,[seedShell]);placeSeed();
  objective('Plant the seed');$('soil').hidden=false;layoutChapter();
  speak('A seed? What does it do?');
@@ -166,10 +167,26 @@ function chapterPointer(x,y){
 }
 window.addEventListener('pointermove',e=>{if(e.isPrimary!==false)chapterPointer(e.clientX,e.clientY);});
 window.addEventListener('pointerdown',e=>{if(e.isPrimary!==false)chapterPointer(e.clientX,e.clientY);});
+// Test the carried seed against the projected head, torso and feet, rather
+// than an oversized screen target that includes the empty space beside him.
+function seedOverMilo(){
+ const x=pointerX+14,y=pointerY-12,down=lastPose?.bodyY||0;
+ return [[-86,86,265,380,75],[-78,78,110,255,45],[-62,62,5,110,45]].some(([left,right,bottom,top,z])=>{
+   const points=[[left,bottom],[right,bottom],[right,top],[left,top]].map(([a,b])=>bodyScreen(a,b+down,z));
+   const sides=points.map((p,i)=>{const q=points[(i+1)%points.length];return(q.x-p.x)*(y-p.y)-(q.y-p.y)*(x-p.x);});
+   return sides.every(v=>v>=0)||sides.every(v=>v<=0);
+ });
+}
 function chapterTick(now){
  const dt=lastFrame?Math.min(.05,(now-lastFrame)/1000):0;lastFrame=now;
  if(document.hidden)return;chapterTime+=dt;chapterTwoTick(now);
  for(let i=tasks.length-1;i>=0;i--)if(tasks[i].at<=chapterTime){const task=tasks.splice(i,1)[0];task.fn();}
+ if(chapter==='carrying'&&!seedMiloReacted){
+   seedMiloHold=seedOverMilo()?seedMiloHold+dt:0;
+   if(seedMiloHold>=3&&!speechTyping&&!speechPending&&storyNow()>speechUntil){
+     seedMiloReacted=true;speakReaction("I doesn't belong on me");
+   }
+ }else seedMiloHold=0;
  if(chapter==='growing'){
    const p=screenPoint(145,4,75);pointerNearPlant=lightPinned||Math.hypot(pointerX-p.x,pointerY-p.y)<64;
    if(pointerNearPlant)growth=Math.min(1,growth+dt/14);

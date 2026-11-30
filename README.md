@@ -8,7 +8,7 @@ The required route targets about five minutes: wake Milo and find the light, gro
 
 The required story skips the earlier seated interlude, watering/moth chapter, lamp repair, seat cleaning, cushion placement, blanket arrangement and cable connection. Those extra scenes remain under a collapsed author-preview section. After the ending, players can stay, move Milo’s arms, visit the plant with the moth, inspect the book and keepsake, and move the blanket between the bed and his knees. No extra interaction is required to complete the experience.
 
-Objects remain hidden outside the cursor light until discovered. Give the keepsake to Milo and take it back to place it in the box. Wiping exposes wood only under each stroke. The shelf remains in its permanent position. Dialogue uses Continue, without Repeat or objective text; its gestures finish before progression. Existing saved checkpoints migrate past the removed required chapters and keep the visitor and chosen robot name.
+Objects remain hidden outside the cursor light until discovered. Give the keepsake to Milo and take it back to place it in the box. Wiping exposes wood only under each stroke. The shelf remains in its permanent position. Holding a collected seed over Milo for three continuous seconds prompts a one-time reaction, after his pickup line has finished. Moving away resets the wait; planting cancels it. Dialogue uses Continue, without Repeat or objective text; its gestures finish before progression. The three closing home lines sit directly above Continue and keep that placement until dismissed. Existing saved checkpoints migrate past the removed required chapters and keep the visitor and chosen robot name.
 
 The paced mock walkthrough takes about 270 seconds with 2 seconds to read each fully typed line, discovery pauses of 4–10 seconds, and explicit pointer interactions. This is a pacing check, not a measured first-time usability test. There is no countdown or forced ending; players can explore at their own pace.
 
@@ -109,6 +109,8 @@ node tests/chapter.test.cjs mobile:844x390
 node tests/chapter.test.cjs mobile:568x320
 node tests/chapter.test.cjs home-mobile:390x844
 node tests/chapter.test.cjs home-mobile:320x568
+node tests/chapter.test.cjs seed-dialogue
+node tests/chapter.test.cjs seed-dialogue-mobile:390x844
 node tests/chapter.test.cjs polish-dialogue
 node tests/chapter.test.cjs polish-animation
 node tests/chapter.test.cjs polish-previews
