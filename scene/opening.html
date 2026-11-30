@@ -1829,6 +1829,7 @@ let homeCushionAt={x:165,y:40,z:80},homeCushionFlight=null,homeBlanketAt={x:-210
 let homeMothTween=null,homeBlanketRotation=0,homeBlanketScale={x:1,y:1,z:1};
 let homePoint={x:0,y:0,z:0},homeRugRevealAt=-1;
 const homeSeat={x:-335,y:0,z:155},homeShelfBox={x:-180,y:80,z:-25};
+const homeSlippersAt={x:-100,y:6.6,z:15};
 const homeSeatDustPoints=[];
 for(const x of [-510,-445,-380])for(const z of [90,260])homeSeatDustPoints.push({x,y:109.4,z});
 const homeDefinitions={
@@ -1969,7 +1970,7 @@ async function showHomeStage(stage){
    await homeWrite('Interior Practical Lamp',{visible:true});
  }
  if(stage>=3){await homePack('bed',true);releaseSearchLight(homePacks.bed.root);}
- if(stage>=4){await homePack('slippers',true);await homeWrite('Interior Slippers',{position:{x:-235,y:0,z:-10}});}
+ if(stage>=4){await homePack('slippers',true);await homeWrite('Interior Slippers',{position:homeSlippersAt});}
  if(stage>=5){
    await homePack('garland',true);await homePack('window',true);
    for(const o of homeObjects.filter(o=>/^Interior (Back Wall Plank |Sloped Ceiling |Roof Rafter |Ridge|Base Rail|Practical )/.test(o.name)))update(o.id,{visible:true});
@@ -2001,7 +2002,7 @@ async function resetHomeStory(){
  homeWrite('Interior Fringed Rug',{position:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},rotation:{y:0}});
  homeWrite('Home Rolled Rug',{visible:false,position:{x:0,y:32,z:75},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}});
  const rugOpacity=searchLights.get(homePacks.roll.root.id)?.opacity;if(rugOpacity)rugOpacity.value=1;
- homeWrite('Interior Slippers',{position:{x:0,y:0,z:0}});
+ homeWrite('Interior Slippers',{position:homeSlippersAt});
  homeWrite('Home Garland Pull',{position:{x:-230,y:250,z:-770},scale:{x:1,y:1,z:1}});homeWrite('Home Pull Handle',{scale:{y:1}});
 }
 function homeStep(stage){
@@ -2109,7 +2110,7 @@ function cushionPlaced(){
  });
 }
 function blanketFound(){
- restoreFoundObject(homePacks.blanket.root,homePacks.blanket.meshes);homePack('slippers',true);homeWrite('Interior Slippers',{position:{x:-235,y:0,z:-10}});
+ restoreFoundObject(homePacks.blanket.root,homePacks.blanket.meshes);homePack('slippers',true);homeWrite('Interior Slippers',{position:homeSlippersAt});
  homeStep('home-blanket');$('spark').hidden=true;homeSound('cloth');
  homeSay('These are very small beds.',()=>{
    homeTask('Make it comfortable',{x:-210,y:20,z:-431});
